@@ -1151,8 +1151,22 @@
     body.zen-mode .hud-row,
     body.zen-mode .info-footer,
     body.zen-mode .variant-groups,
-    body.zen-mode .dg-stats-grid {
+    body.zen-mode .hex-hub,
+    body.zen-mode .hell-curses-row,
+    body.zen-mode .dg-stats-grid,
+    body.zen-mode .dg-toolbar-row,
+    body.zen-mode .dg-relic-strip {
       display: none !important;
+    }
+
+    body.zen-mode .hell-hub {
+      padding: 6px 8px;
+      gap: 5px;
+    }
+
+    body.zen-mode .dg-hover-bar {
+      padding: 5px 8px;
+      font-size: 11.5px;
     }
 
     body.zen-mode .app-shell {
@@ -1186,6 +1200,12 @@
       background: rgba(244, 63, 94, 0.22) !important;
       border-color: #f43f5e !important;
       color: #fecdd3 !important;
+    }
+
+    body.mode-classic .confirm-arm {
+      background: #dc2626 !important;
+      border-color: #991b1b !important;
+      color: #ffffff !important;
     }
 
     /* 十四种扫雷变体专属选择器与规则卡 */
@@ -1890,7 +1910,8 @@
     .dock-segment {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      flex: 1;
+      flex: 1 1 0;
+      min-width: 0;
       background: var(--bg-surface-2);
       border: 1px solid var(--border-strong);
       border-radius: 10px;
@@ -1902,12 +1923,15 @@
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      padding: 9px 6px;
+      padding: 9px 4px;
       border-radius: 7px;
       cursor: pointer;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
       transition: all var(--transition-fast);
     }
 
@@ -1926,9 +1950,9 @@
       border: 1px solid var(--border-strong);
       background: var(--bg-surface-2);
       color: var(--text-main);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
-      padding: 9px 9px;
+      padding: 9px 8px;
       border-radius: 10px;
       cursor: pointer;
       white-space: nowrap;
@@ -1952,7 +1976,7 @@
       color: var(--text-main);
       font-size: 14px;
       font-weight: 800;
-      width: 32px;
+      width: 30px;
       height: 33px;
       border-radius: 7px;
       cursor: pointer;
@@ -1978,6 +2002,8 @@
       }
       .mobile-thumb-dock {
         display: flex;
+        gap: 6px;
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
       }
       .board-viewport {
         max-height: 60vh;
@@ -1985,7 +2011,38 @@
       }
       body.zen-mode .board-viewport {
         max-height: 74vh;
-        min-height: 60vh;
+        min-height: 54vh;
+      }
+      body.zen-mode .hell-hub {
+        display: none !important;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .mobile-thumb-dock {
+        gap: 4px;
+        padding: 7px 6px calc(7px + env(safe-area-inset-bottom, 0px));
+      }
+      .dock-seg-btn {
+        font-size: 11.5px;
+        padding: 8px 3px;
+      }
+      .dock-mini-btn {
+        font-size: 11.5px;
+        padding: 8px 6px;
+      }
+      .dock-zoom-btn {
+        width: 26px;
+        height: 31px;
+        font-size: 13px;
+      }
+      .zen-mini-hud {
+        padding: 5px 7px;
+        gap: 5px;
+      }
+      .zen-stat-pill {
+        font-size: 11.5px;
+        padding: 2px 6px;
       }
     }
 
@@ -4370,6 +4427,12 @@
               if (m === 0 && un.length === 1) {
                 return { safe: [], mines: un, reasonCells: [i], rule: '谎言推理（[L]）：高亮数字「0」必然撒谎，真实周围恰有 1 颗雷，唯一未开格（红色）必为雷！' };
               }
+            } else if (counts[i] === nbs.length) {
+              // 数字等于邻格总数时，真实周围必恰为 nbs.length - 1 颗雷
+              const realTarget = nbs.length - 1;
+              if (m === realTarget) {
+                return { safe: un, mines: [], reasonCells: [i], rule: `谎言推理（[L]）：高亮数字「${counts[i]}」等于邻格总数且必然撒谎，真实恰为 ${realTarget} 颗雷且已全部标出，绿色格必安全！` };
+              }
             }
           }
         }
@@ -4574,6 +4637,7 @@
       const VARIANT_CLEAR_KEY = 'minesweeper_studio_variants_cleared_v1';
       const AUTOSAVE_KEY = 'minesweeper_studio_autosave_v1';
       const DG_AUTOSAVE_KEY = 'minesweeper_studio_dg_autosave_v1';
+      const HELL_FOG_FORCED = -1e15; // 哨兵：表示地狱格未揭开或已永久入雾（区别于合法的负还原时间戳）
 
       const state = {
         modeId: 'optimized',
@@ -4592,6 +4656,8 @@
         // 运行态
         status: 'idle', // idle | playing | won | lost
         generated: false,
+        firstIdx: -1,
+        awaitingReplayStart: false,
         minesArr: null,
         mineWeight: null,   // 地狱模式雷格权重（0 / 1 / 2）
         corruptClue: null,  // 地狱模式盲盒问号遮蔽（0 / 1）
@@ -5092,16 +5158,21 @@
 
       function syncZenMiniHud() {
         if (!el.zenStatA || !el.zenStatB) return;
+        const now = performance.now();
         if (state.modeId === 'dungeon' && typeof dg !== 'undefined' && dg.initialized) {
-          el.zenStatA.textContent = `🏰 F${dg.floor} · ⚔️Lv.${dg.heroLv} · ❤️${dg.hp}/${dg.maxHp}`;
-          el.zenStatB.textContent = `👾 ${dgCountLivingMonsters()} · 💰${dg.gold}G`;
-          el.btnZenRestart.textContent = '🔄 重开';
+          el.zenStatA.textContent = `🏰F${dg.floor} ⚔️L${dg.heroLv} ❤️${dg.hp}/${dg.maxHp}`;
+          el.zenStatB.textContent = `👾${dgCountLivingMonsters()} 💰${dg.gold}G`;
+          if (dg.restartConfirmUntil <= now) {
+            el.btnZenRestart.textContent = '🔄 重开';
+          }
         } else {
           el.zenStatA.textContent = `💣 ${el.mineCounter.textContent}`;
           el.zenStatB.textContent = state.modeId === 'hell'
-            ? `⏱ ${el.timerDisplay.textContent}s · 🔥${Math.ceil(state.hellDoomLeft)}s`
+            ? `⏱${el.timerDisplay.textContent}s 🔥${Math.ceil(state.hellDoomLeft)}s`
             : `⏱ ${el.timerDisplay.textContent}s`;
-          el.btnZenRestart.textContent = `${el.faceEmoji ? el.faceEmoji.textContent : '🙂'} 重开`;
+          if (state.restartConfirmUntil <= now) {
+            el.btnZenRestart.textContent = `${el.faceEmoji ? el.faceEmoji.textContent : '🙂'} 重开`;
+          }
         }
       }
 
@@ -5143,25 +5214,30 @@
         resetGame();
       }
 
-      // 🔁 同图重玩（保留本局雷区布局与盲盒/双雷配置，清空进度从 0s 再战一次）
+      // 🔁 同图重玩（保留本局雷区布局与盲盒/双雷配置，等待首击落子再启动计时并高亮原安全起点）
       function replaySameBoard() {
         if (!state.generated || !state.minesArr) return;
         stopTimer();
+        clearRestartConfirm();
         clearHintHighlight();
         clearNeighborHighlight(true);
         hideCoach();
 
         const total = getCellTotal();
-        state.status = 'playing';
+        state.status = 'idle';
+        state.awaitingReplayStart = true;
         state.revealed = new Uint8Array(total);
         state.flagged = new Uint8Array(total);
         state.questioned = new Uint8Array(total);
         state.shieldedMines = new Uint8Array(total);
         state.flagWeight = new Uint8Array(total);
         state.revealedAt = new Float64Array(total);
+        state.revealedAt.fill(HELL_FOG_FORCED);
         state.hitMineIdx = -1;
         state.elapsedSec = 0;
         state.timerAccumMs = 0;
+        state.timerRunStart = 0;
+        state.hiddenPausedAt = 0;
         state.clicks = 0;
         state.shieldStartedActive = state.modeId === 'hell' ? false : state.shieldEnabled;
         state.shieldsLeft = (state.modeId !== 'hell' && state.shieldEnabled) ? 1 : 0;
@@ -5174,11 +5250,16 @@
         for (let i = 0; i < total; i++) renderCell(i);
         if (state.modeId === 'hex') updateHexLineClues();
         if (state.modeId === 'variants14' && state.variantCode === 'B') updateBalanceGuides();
-        startTimer();
-        if (state.modeId === 'hell') startHellLoop();
+
+        // 若记录了安全首击格，用绿色脉冲标记原安全起点，防止重玩第一击盲点暴毙
+        let replayHint = '🔁 已重置为同一张雷盘！点击任意安全位置即可开始计时并重新挑战。';
+        if (state.firstIdx >= 0 && state.firstIdx < total && !state.minesArr[state.firstIdx]) {
+          cellNodes[state.firstIdx]?.classList.add('hint-safe');
+          state.hintHighlight = { reasonCells: [], safe: [state.firstIdx], mines: [] };
+          replayHint = '🔁 已重置为同一张雷盘！绿色闪烁格为原安全起点（落子后开始计时）。';
+        }
         updateHUD();
-        saveMainAutosave();
-        showCoach('🔁 已重置为同一张雷盘！你可以从任意安全位置重新挑战本局。');
+        showCoach(replayHint);
       }
 
       function saveMainAutosave() {
@@ -5187,7 +5268,7 @@
         try {
           const now = performance.now();
           const revAgeMs = state.modeId === 'hell' && state.revealedAt
-            ? Array.from(state.revealedAt, t => (t > 0 ? Math.max(0, Math.round(now - t)) : -1))
+            ? Array.from(state.revealedAt, t => (t > HELL_FOG_FORCED / 2 ? Math.max(0, Math.round(now - t)) : -1))
             : null;
           const payload = {
             v: 1,
@@ -5202,6 +5283,7 @@
             cols: state.cols,
             totalMines: state.totalMines,
             requestedMines: state.requestedMines,
+            firstIdx: state.firstIdx,
             minesArr: Array.from(state.minesArr),
             mineWeight: state.mineWeight ? Array.from(state.mineWeight) : null,
             corruptClue: state.corruptClue ? Array.from(state.corruptClue) : null,
@@ -5227,7 +5309,9 @@
             hellDoubleCount: state.hellDoubleCount,
             hellTotalWeight: state.hellTotalWeight,
             hellDoomLeft: state.hellDoomLeft,
-            hellDoomMax: state.hellDoomMax
+            hellDoomMax: state.hellDoomMax,
+            hellFlareRemainMs: state.modeId === 'hell' ? Math.max(0, Math.round(state.hellFlareUntil - now)) : 0,
+            hellFlareCdRemainMs: state.modeId === 'hell' ? Math.max(0, Math.round(state.hellFlareCooldownUntil - now)) : 0
           };
           localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(payload));
         } catch {}
@@ -5250,8 +5334,8 @@
           state.hexTorusPref = state.hexTorus;
           state.hexLineClues = Boolean(data.hexLineClues);
           state.difficulty = data.difficulty || 'beginner';
-          state.rows = data.rows || 9;
-          state.cols = data.cols || 9;
+          state.rows = Number.isInteger(data.rows) && data.rows >= 4 && data.rows <= 40 ? data.rows : 9;
+          state.cols = Number.isInteger(data.cols) && data.cols >= 4 && data.cols <= 40 ? data.cols : 9;
           state.requestedMines = data.requestedMines || data.totalMines || 10;
           state.shieldEnabled = Boolean(data.shieldEnabled);
 
@@ -5268,8 +5352,8 @@
             syncDifficultyLabelsAndBoardSize();
             buildHexBoardSVG();
           } else {
-            state.rows = data.rows;
-            state.cols = data.cols;
+            state.rows = Number.isInteger(data.rows) && data.rows >= 4 && data.rows <= 40 ? data.rows : state.rows;
+            state.cols = Number.isInteger(data.cols) && data.cols >= 4 && data.cols <= 40 ? data.cols : state.cols;
             state.requestedMines = data.requestedMines || data.totalMines;
             state.totalMines = data.totalMines;
             applyCellSize();
@@ -5277,16 +5361,28 @@
           }
 
           const total = getCellTotal();
-          if (data.minesArr.length !== total) return false;
+          const arraysValid =
+            data.minesArr.length === total &&
+            Array.isArray(data.counts) && data.counts.length === total &&
+            data.revealed.length === total &&
+            Array.isArray(data.flagged) && data.flagged.length === total &&
+            Array.isArray(data.questioned) && data.questioned.length === total &&
+            Array.isArray(data.shieldedMines) && data.shieldedMines.length === total;
+          if (!arraysValid) {
+            clearMainAutosave();
+            return false;
+          }
 
           state.generated = true;
+          state.awaitingReplayStart = false;
+          state.firstIdx = Number.isInteger(data.firstIdx) && data.firstIdx >= 0 && data.firstIdx < total ? data.firstIdx : -1;
           state.status = 'playing';
           state.minesArr = Uint8Array.from(data.minesArr);
-          state.mineWeight = data.mineWeight ? Uint8Array.from(data.mineWeight) : new Uint8Array(total);
-          state.corruptClue = data.corruptClue ? Uint8Array.from(data.corruptClue) : new Uint8Array(total);
-          state.flagWeight = data.flagWeight ? Uint8Array.from(data.flagWeight) : new Uint8Array(total);
+          state.mineWeight = (Array.isArray(data.mineWeight) && data.mineWeight.length === total) ? Uint8Array.from(data.mineWeight) : new Uint8Array(total);
+          state.corruptClue = (Array.isArray(data.corruptClue) && data.corruptClue.length === total) ? Uint8Array.from(data.corruptClue) : new Uint8Array(total);
+          state.flagWeight = (Array.isArray(data.flagWeight) && data.flagWeight.length === total) ? Uint8Array.from(data.flagWeight) : new Uint8Array(total);
           state.counts = Uint8Array.from(data.counts);
-          state.clueTexts = Array.isArray(data.clueTexts) ? data.clueTexts : new Array(total).fill('');
+          state.clueTexts = (Array.isArray(data.clueTexts) && data.clueTexts.length === total) ? data.clueTexts : new Array(total).fill('');
           state.rowTargets = data.rowTargets || null;
           state.colTargets = data.colTargets || null;
           state.neighbors = data.modeId === 'hex' ? state.hexTopology.neighbors : buildNeighborTable(state.rows, state.cols);
@@ -5295,8 +5391,8 @@
           state.questioned = Uint8Array.from(data.questioned);
           state.shieldedMines = Uint8Array.from(data.shieldedMines);
           state.totalMines = data.totalMines;
-          state.elapsedSec = Number.isFinite(data.elapsedSec) ? data.elapsedSec : 0;
-          state.timerAccumMs = Number.isFinite(data.timerAccumMs) ? data.timerAccumMs : (state.elapsedSec * 1000);
+          state.timerAccumMs = Number.isFinite(data.timerAccumMs) ? Math.max(0, data.timerAccumMs) : ((Number.isFinite(data.elapsedSec) ? data.elapsedSec : 0) * 1000);
+          state.elapsedSec = Math.floor(state.timerAccumMs / 1000);
           state.clicks = data.clicks || 0;
           state.bvValue = data.bvValue ?? null;
           state.verifiedNoGuess = Boolean(data.verifiedNoGuess);
@@ -5305,14 +5401,33 @@
           state.shieldsLeft = data.shieldsLeft || 0;
           state.hellDoubleCount = data.hellDoubleCount || 0;
           state.hellTotalWeight = data.hellTotalWeight || state.totalMines;
-          state.hellDoomLeft = data.hellDoomLeft || state.hellDoomMax;
-          state.hellDoomMax = data.hellDoomMax || 18;
 
           const now = performance.now();
           state.revealedAt = new Float64Array(total);
-          if (data.modeId === 'hell' && Array.isArray(data.revAgeMs)) {
-            for (let i = 0; i < total; i++) {
-              state.revealedAt[i] = data.revAgeMs[i] >= 0 ? Math.max(1, now - data.revAgeMs[i]) : 0;
+          state.revealedAt.fill(HELL_FOG_FORCED);
+          if (data.modeId === 'hell') {
+            const preset = getHellPreset(state.difficulty);
+            state.hellDoomMax = Number.isFinite(data.hellDoomMax) && data.hellDoomMax > 0 ? data.hellDoomMax : preset.doomSec;
+            state.hellDoomLeft = Number.isFinite(data.hellDoomLeft)
+              ? Math.max(0, Math.min(state.hellDoomMax, data.hellDoomLeft))
+              : state.hellDoomMax;
+            state.hellFlareUntil = (Number.isFinite(data.hellFlareRemainMs) && data.hellFlareRemainMs > 0)
+              ? (now + data.hellFlareRemainMs)
+              : 0;
+            state.hellFlareCooldownUntil = (Number.isFinite(data.hellFlareCdRemainMs) && data.hellFlareCdRemainMs > 0)
+              ? (now + data.hellFlareCdRemainMs)
+              : 0;
+            const fogMs = preset.fogSec * 1000;
+            if (Array.isArray(data.revAgeMs) && data.revAgeMs.length === total) {
+              for (let i = 0; i < total; i++) {
+                const age = data.revAgeMs[i];
+                // 已自然超龄或被震颤强制入雾的格保持永久入雾哨兵；未超龄格用 now - age（允许负数）精确接续剩余清晰时间
+                if (state.revealed[i] && Number.isFinite(age) && age >= 0 && age < fogMs) {
+                  state.revealedAt[i] = now - age;
+                } else {
+                  state.revealedAt[i] = HELL_FOG_FORCED;
+                }
+              }
             }
           }
 
@@ -5462,7 +5577,7 @@
         el.dockRevealBtn.textContent = isDg ? '⚔️ 探索' : '⛏️ 翻开';
         el.dockFlagBtn.textContent = isDg
           ? '🚩 标级'
-          : (state.modeId === 'hell' && state.hellDoubleCount > 0 ? '🚩 标雷/×2' : '🚩 插旗');
+          : (state.modeId === 'hell' && state.hellDoubleCount > 0 ? '🚩 ×2' : '🚩 插旗');
 
         el.dockRevealBtn.classList.toggle('active', !isFlagMode);
         el.dockFlagBtn.classList.toggle('active', isFlagMode);
@@ -5509,11 +5624,11 @@
           }
         } else if (isDg) {
           el.dockAuxBtn.style.display = '';
-          el.dockAuxBtn.textContent = dg.armedItem === 'radar' ? '📡 取消' : `📡 雷达(${dg.items.radar})`;
+          el.dockAuxBtn.textContent = dg.armedItem === 'radar' ? '📡取消' : `📡 ${dg.items.radar}`;
           el.dockAuxBtn.disabled = !dg.generated || dg.status !== 'playing' || (dg.items.radar <= 0 && dg.armedItem !== 'radar');
         } else {
           el.dockAuxBtn.style.display = '';
-          el.dockAuxBtn.textContent = state.modeId === 'variants14' ? '💡 变体提示' : '💡 提示';
+          el.dockAuxBtn.textContent = '💡 提示';
           el.dockAuxBtn.disabled = false;
         }
       }
@@ -5627,15 +5742,16 @@
         if (!state.revealed[idx] || state.minesArr[idx] || state.counts[idx] === 0 || state.corruptClue[idx]) return false;
         const now = performance.now();
         if (now < state.hellFlareUntil) return false;
+        if (state.revealedAt[idx] <= HELL_FOG_FORCED / 2) return true;
         const preset = getHellPreset(state.difficulty);
-        return state.revealedAt[idx] === 0 || (now - state.revealedAt[idx]) >= preset.fogSec * 1000;
+        return (now - state.revealedAt[idx]) >= preset.fogSec * 1000;
       }
 
       function isHellCellFading(idx) {
         if (state.modeId !== 'hell' || !state.generated || state.status !== 'playing') return false;
         if (!state.revealed[idx] || state.minesArr[idx] || state.counts[idx] === 0 || state.corruptClue[idx]) return false;
         const now = performance.now();
-        if (now < state.hellFlareUntil || state.revealedAt[idx] === 0) return false;
+        if (now < state.hellFlareUntil || state.revealedAt[idx] <= HELL_FOG_FORCED / 2) return false;
         const preset = getHellPreset(state.difficulty);
         const remMs = preset.fogSec * 1000 - (now - state.revealedAt[idx]);
         return remMs > 0 && remMs <= 3000;
@@ -5759,11 +5875,13 @@
         shuffleInPlace(visibleNums);
         const affected = visibleNums.slice(0, 2);
         affected.forEach(idx => {
-          state.revealedAt[idx] = 0;
+          state.revealedAt[idx] = HELL_FOG_FORCED;
           renderCell(idx);
         });
         state.hellDoomLeft = state.hellDoomMax;
         SoundFX.shield();
+        syncZenMiniHud();
+        saveMainAutosave();
         showCoach(
           affected.length > 0
             ? `🔥 熔断超时触发「地狱震颤」！已提前将 ${affected.length} 个清晰数字吞入迷雾，快翻开安全格重置倒计时！`
@@ -5782,6 +5900,8 @@
         refreshHellFogCells();
         updateHellHUD();
         syncMobileThumbDock();
+        syncZenMiniHud();
+        saveMainAutosave();
         showCoach('🔦 瞬间照明发动！全盘已翻开数字清晰显现 3.5 秒，抓紧记忆推理！');
       }
 
@@ -5796,6 +5916,7 @@
           refreshHellFogCells();
           updateHellHUD();
           syncMobileThumbDock();
+          syncZenMiniHud();
         }, 500);
       }
 
@@ -5811,9 +5932,15 @@
        * ========================================================================= */
       function startTimer() {
         stopTimer();
-        state.timerRunStart = performance.now();
+        if (document.hidden) {
+          state.timerRunStart = 0;
+          state.hiddenPausedAt = performance.now();
+        } else {
+          state.timerRunStart = performance.now();
+          state.hiddenPausedAt = 0;
+        }
         state.timerHandle = setInterval(() => {
-          if (document.hidden || state.status !== 'playing') return;
+          if (document.hidden || state.status !== 'playing' || state.timerRunStart <= 0) return;
           const totalMs = state.timerAccumMs + (performance.now() - state.timerRunStart);
           const sec = Math.floor(totalMs / 1000);
           if (sec !== state.elapsedSec) {
@@ -5829,6 +5956,8 @@
           if (state.timerRunStart > 0) {
             state.timerAccumMs += Math.max(0, performance.now() - state.timerRunStart);
             state.timerRunStart = 0;
+            state.elapsedSec = Math.floor(state.timerAccumMs / 1000);
+            if (el.timerDisplay) el.timerDisplay.textContent = formatDigits(state.elapsedSec);
           }
           clearInterval(state.timerHandle);
           state.timerHandle = null;
@@ -5859,13 +5988,22 @@
           if (state.modeId === 'hell') {
             if (state.revealedAt) {
               for (let i = 0; i < state.revealedAt.length; i++) {
-                if (state.revealedAt[i] > 0) state.revealedAt[i] += pausedDelta;
+                if (state.revealedAt[i] > HELL_FOG_FORCED / 2) state.revealedAt[i] += pausedDelta;
               }
             }
             if (state.hellFlareUntil > 0) state.hellFlareUntil += pausedDelta;
             if (state.hellFlareCooldownUntil > 0) state.hellFlareCooldownUntil += pausedDelta;
             startHellLoop();
           }
+        }
+      });
+
+      // 页面关闭/切换兜底存档（特别保障移动端 Safari/WebView 进程回收前不丢进度）
+      window.addEventListener('pagehide', () => {
+        if (state.modeId === 'dungeon') {
+          if (typeof saveDgAutosave === 'function') saveDgAutosave();
+        } else {
+          saveMainAutosave();
         }
       });
 
@@ -5883,10 +6021,13 @@
         const total = getCellTotal();
         state.status = 'idle';
         state.generated = false;
+        state.firstIdx = -1;
+        state.awaitingReplayStart = false;
         state.minesArr = new Uint8Array(total);
         state.mineWeight = new Uint8Array(total);
         state.corruptClue = new Uint8Array(total);
         state.revealedAt = new Float64Array(total);
+        state.revealedAt.fill(HELL_FOG_FORCED);
         state.flagWeight = new Uint8Array(total);
         state.counts = new Uint8Array(total);
         state.clueTexts = new Array(total).fill('');
@@ -6300,6 +6441,10 @@
             }
             if (state.status === 'lost' && state.mineWeight[idx] !== state.flagWeight[idx]) {
               node.classList.add('wrong-flag');
+              if (state.mineWeight[idx] === 2 && state.flagWeight[idx] === 1) {
+                node.textContent = '✕2';
+                node.title = '漏标双雷（该格实际为 💣2）';
+              }
             }
           } else if (state.flagged[idx]) {
             node.classList.add('flagged');
@@ -6339,6 +6484,7 @@
 
       function ensureBoardGenerated(firstIdx) {
         if (state.generated) return;
+        state.firstIdx = firstIdx;
 
         // 首击开局前清理玩家未开局时随手预标的旗帜/问号，防止假旗阻断首击泛洪与污染逻辑推演
         const totalCells = getCellTotal();
@@ -6454,6 +6600,12 @@
         clearHintHighlight(true);
         const isFirstClick = !state.generated;
         ensureBoardGenerated(startIdx);
+        if (state.awaitingReplayStart) {
+          state.awaitingReplayStart = false;
+          state.status = 'playing';
+          startTimer();
+          if (state.modeId === 'hell') startHellLoop();
+        }
 
         if (state.revealed[startIdx]) {
           // 若满足和弦/自动插旗则执行；否则在优化/变体/六边形/地狱模式下锁定高亮该格范围（移动端 3×3 / 6邻 / 十字 / 视线 核心体验！）
@@ -6817,7 +6969,7 @@
       function requestLogicHint() {
         if (state.modeId !== 'optimized' && state.modeId !== 'variants14' && state.modeId !== 'hex') return;
         if (state.status === 'won' || state.status === 'lost') return;
-        if (!state.generated) {
+        if (!state.generated || state.awaitingReplayStart) {
           showCoach('💡 请先任意点击一个格子开启安全区，随后即可使用逻辑教练推理提示！');
           return;
         }
@@ -7097,6 +7249,19 @@
         resetGame();
       });
 
+      function reapplyHexOverlays() {
+        if (state.modeId !== 'hex') return;
+        if (state.hintHighlight) {
+          const { reasonCells, safe, mines } = state.hintHighlight;
+          reasonCells.forEach(i => cellNodes[i]?.classList.add('hint-reason'));
+          safe.forEach(i => cellNodes[i]?.classList.add('hint-safe'));
+          mines.forEach(i => cellNodes[i]?.classList.add('hint-mine'));
+        }
+        if (state.lockedRangeIdx >= 0) {
+          applyRangeHighlight(state.lockedRangeIdx, true);
+        }
+      }
+
       el.btnHexLines.addEventListener('click', () => {
         state.hexLineClues = !state.hexLineClues;
         el.btnHexLines.classList.toggle('toggle-on', state.hexLineClues);
@@ -7105,6 +7270,9 @@
           buildHexBoardSVG();
           for (let i = 0; i < getCellTotal(); i++) renderCell(i);
           updateHexLineClues();
+          reapplyHexOverlays();
+          updatePanHint();
+          if (state.generated && state.status === 'playing') saveMainAutosave();
         }
       });
 
@@ -7234,10 +7402,12 @@
       }
 
       // 原生双指捏合缩放（捏合过程中用 GPU transform: scale() 60fps 零重绘预览，抬手时一次性高清提交！）
-      function bindPinchZoom(viewportEl, getSizeFn, setSizeFn, getPreviewTargetFn) {
+      function bindPinchZoom(viewportEl, getSizeFn, setSizeFn, getPreviewTargetFn, minSize = 20) {
         let pinchStartDist = 0;
         let pinchStartSize = 34;
         let pinchPendingSize = 34;
+        let pinchOriginX = '50%';
+        let pinchOriginY = '0%';
         let pinchActive = false;
 
         viewportEl.addEventListener('touchstart', e => {
@@ -7248,6 +7418,14 @@
             pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
             pinchStartSize = getSizeFn();
             pinchPendingSize = pinchStartSize;
+            const targetEl = getPreviewTargetFn ? getPreviewTargetFn() : viewportEl.firstElementChild;
+            if (targetEl) {
+              const rect = targetEl.getBoundingClientRect();
+              const midX = (t1.clientX + t2.clientX) / 2;
+              const midY = (t1.clientY + t2.clientY) / 2;
+              pinchOriginX = `${Math.max(0, Math.min(rect.width, midX - rect.left)).toFixed(1)}px`;
+              pinchOriginY = `${Math.max(0, Math.min(rect.height, midY - rect.top)).toFixed(1)}px`;
+            }
             pinchActive = true;
           }
         }, { passive: true });
@@ -7258,11 +7436,11 @@
           const [t1, t2] = [e.touches[0], e.touches[1]];
           const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
           const scale = dist / pinchStartDist;
-          pinchPendingSize = Math.max(20, Math.min(68, Math.round(pinchStartSize * scale)));
+          pinchPendingSize = Math.max(minSize, Math.min(68, Math.round(pinchStartSize * scale)));
           const previewRatio = pinchPendingSize / Math.max(1, pinchStartSize);
           const targetEl = getPreviewTargetFn ? getPreviewTargetFn() : viewportEl.firstElementChild;
           if (targetEl) {
-            targetEl.style.transformOrigin = 'top left';
+            targetEl.style.transformOrigin = `${pinchOriginX} ${pinchOriginY}`;
             targetEl.style.transform = `scale(${previewRatio.toFixed(3)})`;
           }
           lastTouchDragTime = performance.now();
@@ -7355,6 +7533,7 @@
           state.shieldsLeft = state.shieldEnabled ? 1 : 0;
         }
         updateHUD();
+        if (state.generated && state.status === 'playing') saveMainAutosave();
       });
 
       el.btnSound.addEventListener('click', () => {
@@ -7369,6 +7548,8 @@
           buildHexBoardSVG();
           for (let i = 0; i < getCellTotal(); i++) renderCell(i);
           updateHexLineClues();
+          reapplyHexOverlays();
+          updatePanHint();
         }
       }
 
@@ -7400,11 +7581,11 @@
         if (!activeMode || activeMode.status !== 'ready') return;
         if (state.modeId === 'dungeon') {
           if (e.key === 'r' || e.key === 'R') {
-            if (typeof dgRequestGuardedRestart === 'function') dgRequestGuardedRestart(true);
+            if (typeof dgRequestGuardedRestart === 'function') dgRequestGuardedRestart(false);
           }
           return;
         }
-        if (e.key === 'r' || e.key === 'R') requestGuardedRestart(true);
+        if (e.key === 'r' || e.key === 'R') requestGuardedRestart(false);
         else if ((e.key === 'f' || e.key === 'F') && state.modeId === 'hell') triggerHellFlare();
         else if ((e.key === 'h' || e.key === 'H') && (state.modeId === 'optimized' || state.modeId === 'variants14' || state.modeId === 'hex')) requestLogicHint();
       });
@@ -7564,7 +7745,10 @@
       }
 
       function dgRequestGuardedRestart(forceImmediate = false) {
-        const needsGuard = !forceImmediate && dg.status === 'playing' && dg.generated && (dg.floor >= 2 || dg.exp > 0);
+        const needsGuard = !forceImmediate && (
+          (dg.floor >= 2 && (dg.status === 'idle' || dg.status === 'playing' || dg.status === 'floor_clear')) ||
+          (dg.status === 'playing' && dg.generated && dg.exp > 0)
+        );
         const now = performance.now();
         if (needsGuard && now > dg.restartConfirmUntil) {
           dg.restartConfirmUntil = now + 2200;
@@ -7633,10 +7817,26 @@
         try {
           const data = parseSafePlainObject(localStorage.getItem(DG_AUTOSAVE_KEY));
           if (!data || data.v !== 1 || !DG_DIFFS[data.diff]) return false;
+          const preset = DG_DIFFS[data.diff];
           const isGenerated = data.generated !== false;
+          if (data.rows !== preset.rows || data.cols !== preset.cols) {
+            clearDgAutosave();
+            return false;
+          }
           const total = data.rows * data.cols;
-          if (!total) return false;
-          if (isGenerated && (!Array.isArray(data.monsterLv) || data.monsterLv.length !== total)) return false;
+          if (isGenerated) {
+            const validArrs =
+              Array.isArray(data.monsterLv) && data.monsterLv.length === total &&
+              Array.isArray(data.slain) && data.slain.length === total &&
+              Array.isArray(data.exposed) && data.exposed.length === total &&
+              Array.isArray(data.loot) && data.loot.length === total &&
+              Array.isArray(data.revealed) && data.revealed.length === total &&
+              Array.isArray(data.markLv) && data.markLv.length === total;
+            if (!validArrs) {
+              clearDgAutosave();
+              return false;
+            }
+          }
 
           dg.diff = data.diff;
           dg.rows = data.rows;
@@ -7817,18 +8017,29 @@
           b.disabled = dg.status === 'dead' || dg.status === 'floor_clear' || dg.gold < cost;
         });
 
-        // 当层怪物图鉴 + 遗物合并计数展示（如 💰 贪婪 ×2）
+        // 当层怪物图鉴 + 遗物合并计数展示（纯 DOM textContent 构建，杜绝本地存储自污染）
         const legendParts = [];
         for (let lv = dg.minMonsterLv; lv <= dg.maxMonsterLv; lv++) {
           legendParts.push(`${DG_MONSTERS[lv].icon}${lv}`);
         }
-        const baseChip = `<span class="status-chip">本层图鉴：${legendParts.join(' ')}</span>`;
+        dgEl.relicStrip.textContent = '';
+        const baseChip = document.createElement('span');
+        baseChip.className = 'status-chip';
+        baseChip.textContent = `本层图鉴：${legendParts.join(' ')}`;
+        dgEl.relicStrip.appendChild(baseChip);
+
         const relicCounts = new Map();
-        dg.relicNames.forEach(r => relicCounts.set(r, (relicCounts.get(r) || 0) + 1));
-        const relicChips = Array.from(relicCounts.entries())
-          .map(([name, cnt]) => `<span class="status-chip good">${cnt > 1 ? `${name} ×${cnt}` : name}</span>`)
-          .join('');
-        dgEl.relicStrip.innerHTML = baseChip + relicChips;
+        dg.relicNames.forEach(r => {
+          if (typeof r === 'string' && r.length > 0 && r.length <= 40) {
+            relicCounts.set(r, (relicCounts.get(r) || 0) + 1);
+          }
+        });
+        relicCounts.forEach((cnt, name) => {
+          const chip = document.createElement('span');
+          chip.className = 'status-chip good';
+          chip.textContent = cnt > 1 ? `${name} ×${cnt}` : name;
+          dgEl.relicStrip.appendChild(chip);
+        });
 
         // 音效按钮、专注按钮与移动端底部拇指栏保持同步
         dgEl.btnSound.textContent = state.soundEnabled ? '🔊 音效' : '🔇 静音';
@@ -8133,6 +8344,7 @@
         dgUpdateHUD();
         dgCheckFloorClear();
         saveDgAutosave();
+        return lootNotes.length > 0;
       }
 
       function dgRevealSafeBFS(startIdx, isFirstOpen = false) {
@@ -8174,6 +8386,7 @@
         dgUpdateHUD();
         dgCheckFloorClear();
         saveDgAutosave();
+        return lootNotes.length > 0;
       }
 
       function dgApplyRangeHighlight(idx) {
@@ -8217,11 +8430,14 @@
           return;
         }
 
+        const initialDanger = danger;
         for (let i = 0; i < targets.length; i++) {
           if (dg.status !== 'playing') return;
           const t = targets[i];
           if (dg.revealed[t] || dg.exposed[t] || dg.markLv[t] > 0) continue;
           dgInteractCell(t);
+          // 若中途撞怪暴露、击杀改写周围危险值或已结束本层，立即中止连环展开防误伤暴毙
+          if (dg.status !== 'playing' || dg.exposed[t] || dgLivingDanger(idx) !== initialDanger) return;
         }
       }
 
@@ -8235,8 +8451,11 @@
           const scope = [idx, ...dg.neighbors[idx]];
           let count = 0, maxLv = 0, sumLv = 0;
           scope.forEach(c => {
-            dg.nodes[c]?.classList.add('dg-radar-scan');
-            setTimeout(() => dg.nodes[c]?.classList.remove('dg-radar-scan'), 1600);
+            const targetNode = dg.nodes[c];
+            if (targetNode) {
+              targetNode.classList.add('dg-radar-scan');
+              setTimeout(() => targetNode.classList.remove('dg-radar-scan'), 1600);
+            }
             if (dg.monsterLv[c] > 0 && !dg.slain[c]) {
               count++;
               sumLv += dg.monsterLv[c];
@@ -8273,8 +8492,10 @@
             const expNeed = dg.heroLv < lv ? Math.max(1, dgNextExpThreshold(lv - 1) - dg.exp) : 0;
             dgShowBanner(`👁️ 透视成功：发现 ${m.icon} ${m.name} Lv.${lv}（无伤暴露！${dg.heroLv >= lv ? '可直接点击秒杀' : `还差 ${expNeed} 点经验升至 Lv.${lv} 反杀`}）。`);
           } else {
-            dgRevealSafeBFS(idx);
-            dgShowBanner('👁️ 透视成功：该格完全安全，已无伤揭开！', 'is-victory');
+            const hadLoot = dgRevealSafeBFS(idx);
+            if (!hadLoot) {
+              dgShowBanner('👁️ 透视成功：该格完全安全，已无伤揭开！', 'is-victory');
+            }
           }
           dgUpdateHUD();
           saveDgAutosave();
@@ -8351,7 +8572,7 @@
               dgTriggerDeath(m, lv);
             } else {
               const expNeed = Math.max(1, dgNextExpThreshold(lv - 1) - dg.exp);
-              dgShowBanner(`💥 遭遇高阶怪 ${m.icon} ${m.name} Lv.${lv}！受到 ${dmg} 点反击伤害（剩余 ${dg.hp}/${dg.maxHp} HP），还差 ${expNeed} 点经验即可升级反杀。`, 'is-defeat');
+              dgShowBanner(`💥 遭遇高阶怪 ${m.icon} ${m.name} Lv.${lv}！受到 ${dmg} 点反击伤害（剩余 ${dg.hp}/${dg.maxHp} HP），还差 ${expNeed} 点经验升至 Lv.${lv} 即可无伤反杀。`, 'is-defeat');
               dgUpdateHUD();
               saveDgAutosave();
             }
@@ -8366,8 +8587,10 @@
       function dgCycleMark(idx) {
         if (dg.status === 'dead' || dg.status === 'floor_clear') return;
         if (dg.revealed[idx] || dg.exposed[idx]) return;
+        const minMark = dg.minMonsterLv || 1;
         const maxMark = dg.maxMonsterLv || 3;
-        dg.markLv[idx] = (dg.markLv[idx] + 1) % (maxMark + 1);
+        const cur = dg.markLv[idx];
+        dg.markLv[idx] = cur === 0 ? minMark : (cur < maxMark ? cur + 1 : 0);
         SoundFX.flag(dg.markLv[idx] > 0);
         dgRenderCell(idx);
         dgRefreshAllRevealed();
@@ -8521,7 +8744,7 @@
           dgEl.btnZoomOut.addEventListener('click', () => dgStepZoom(-6));
           dgEl.btnZoomIn.addEventListener('click', () => dgStepZoom(6));
           dgEl.btnZoomReset.addEventListener('click', () => { dg.manualCellSize = null; dgApplyZoom(); });
-          bindPinchZoom(dgEl.viewport, dgComputeCellSize, nextSize => { dg.manualCellSize = nextSize; dgApplyZoom(); }, () => dgEl.grid);
+          bindPinchZoom(dgEl.viewport, dgComputeCellSize, nextSize => { dg.manualCellSize = nextSize; dgApplyZoom(); }, () => dgEl.grid, 24);
 
           dgEl.btnCancelItem.addEventListener('click', () => {
             dg.armedItem = null;
@@ -8564,7 +8787,7 @@
             btn.addEventListener('click', () => {
               const type = btn.dataset.buy;
               const cost = Number(btn.dataset.cost);
-              if (dg.status === 'dead' || dg.gold < cost) return;
+              if (dg.status === 'dead' || dg.status === 'floor_clear' || dg.gold < cost) return;
               dg.gold -= cost;
               dg.items[type] = (dg.items[type] || 0) + 1;
               SoundFX.flag(true);
@@ -8686,8 +8909,17 @@
 
         if (dgSavedAt > 0 && dgSavedAt >= mainSavedAt) {
           switchMode('dungeon');
+          // 若地牢存档损坏未能恢复，交叉回退尝试主模式存档，最后回落优化扫雷
+          if (dg.status === 'idle' && dg.floor === 1 && !dg.generated) {
+            if (!tryRestoreMainAutosave()) switchMode('optimized');
+          }
         } else if (!tryRestoreMainAutosave()) {
-          switchMode('optimized');
+          if (dgSavedAt > 0) {
+            switchMode('dungeon');
+            if (dg.status === 'idle' && dg.floor === 1 && !dg.generated) switchMode('optimized');
+          } else {
+            switchMode('optimized');
+          }
         }
       })();
     })();
