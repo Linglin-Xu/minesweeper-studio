@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>扫雷工坊 v0.0.1 · Minesweeper Studio</title>
   <style>
     :root {
@@ -151,6 +151,25 @@
       --tile-hidden-hover: linear-gradient(180deg, #4f3644 0%, #382531 100%);
       --tile-revealed-bg: #1d141b;
       --tile-revealed-border: rgba(248, 113, 113, 0.13);
+    }
+
+    /* 🔥 地狱扫雷专属熔岩黑曜石主题 */
+    body.mode-hell {
+      --bg-page: #0a0607;
+      --bg-radial: radial-gradient(circle at 50% 0%, rgba(249, 115, 22, 0.24), transparent 52%),
+                   radial-gradient(circle at 80% 90%, rgba(220, 38, 38, 0.22), transparent 48%);
+      --bg-surface: rgba(22, 11, 13, 0.95);
+      --bg-surface-2: rgba(36, 16, 19, 0.96);
+      --bg-board: #12080a;
+      --border-subtle: rgba(251, 146, 60, 0.22);
+      --border-strong: rgba(251, 146, 60, 0.48);
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.2);
+      --accent-text: #fdba74;
+      --tile-hidden-bg: linear-gradient(180deg, #431d21 0%, #2c1216 100%);
+      --tile-hidden-hover: linear-gradient(180deg, #59262b 0%, #3b181d 100%);
+      --tile-revealed-bg: #180c0f;
+      --tile-revealed-border: rgba(251, 146, 60, 0.15);
     }
 
     * {
@@ -533,18 +552,46 @@
       align-items: flex-start;
     }
 
+    /* 笑脸重开组合控件（显式标识 + 提示说明） */
+    .restart-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
     .face-btn {
-      width: 44px;
       height: 44px;
+      padding: 0 13px;
       border-radius: 10px;
       border: 2px solid var(--border-strong);
       background: var(--bg-surface);
-      font-size: 23px;
-      display: grid;
-      place-items: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
       cursor: pointer;
-      transition: transform 100ms ease, border-color 150ms ease;
+      transition: transform 100ms ease, border-color 150ms ease, background 150ms ease;
       user-select: none;
+    }
+
+    .face-emoji {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .face-restart-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .restart-hint {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.2;
+      white-space: nowrap;
     }
 
     body.mode-classic .face-btn {
@@ -558,11 +605,12 @@
     }
 
     .face-btn:hover {
-      transform: scale(1.05);
+      transform: scale(1.03);
+      border-color: var(--accent);
     }
 
     .face-btn:active {
-      transform: scale(0.95);
+      transform: scale(0.96);
     }
 
     /* 优化模式专属特性条 */
@@ -601,18 +649,131 @@
       display: flex;
     }
 
+    /* 🔥 地狱扫雷专属机制面板与特殊格子样式 */
+    .hell-hub {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.13), rgba(220, 38, 38, 0.12));
+      border: 1px solid rgba(251, 146, 60, 0.36);
+      font-size: 12px;
+    }
+
+    body.mode-hell .hell-hub {
+      display: flex;
+    }
+
+    .hell-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hell-curses-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hell-doom-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+
+    .hell-doom-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f97316, #ef4444);
+      transition: width 220ms linear;
+    }
+
+    .cell.hell-fog {
+      background: #10080b !important;
+      border-color: rgba(249, 115, 22, 0.25) !important;
+      color: rgba(251, 146, 60, 0.45) !important;
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .cell.hell-flare {
+      box-shadow: inset 0 0 0 1.5px rgba(253, 186, 116, 0.8), 0 0 10px rgba(249, 115, 22, 0.35) !important;
+    }
+
+    .cell.hell-corrupt {
+      background: rgba(168, 85, 247, 0.14) !important;
+      border-color: rgba(192, 132, 252, 0.35) !important;
+      color: #d8b4fe !important;
+    }
+
+    .cell.hell-double-flag {
+      color: #fb923c !important;
+      font-size: calc(var(--cell-size) * 0.42);
+      border-color: rgba(249, 115, 22, 0.65) !important;
+    }
+
+    .cell.hell-double-mine {
+      background: rgba(249, 115, 22, 0.32) !important;
+      border-color: #f97316 !important;
+      color: #fef08a !important;
+      font-size: calc(var(--cell-size) * 0.42);
+    }
+
+    /* 触屏/点击锁定范围信息条（让手机端也能一眼看清 3×3 / 6邻 / 十字 / 视线范围） */
+    .range-info-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .range-info-bar.show {
+      display: flex;
+    }
+
+    /* 宽盘面可横滑提示微条 */
+    .pan-hint-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg-surface-2);
+      border: 1px dashed var(--border-strong);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .pan-hint-bar.show {
+      display: flex;
+    }
+
     body.mode-hex #boardGuidesWrap {
       display: none;
     }
 
     .hex-board-wrap {
       display: none;
-      margin: auto;
+      margin: 0 auto;
+      flex-shrink: 0;
       padding: 6px;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      touch-action: manipulation;
+      touch-action: pan-x pan-y;
     }
 
     body.mode-hex .hex-board-wrap {
@@ -624,6 +785,7 @@
     .hex-svg {
       display: block;
       overflow: visible;
+      touch-action: pan-x pan-y;
     }
 
     .hex-poly {
@@ -1280,18 +1442,21 @@
       border-color: rgba(245, 158, 11, 0.45);
     }
 
-    /* 棋盘滚动容器 */
+    /* 棋盘滚动容器（用 flex-start + 内部 margin: 0 auto，彻底修复宽盘面在手机端左侧裁切无法左右拖动的问题） */
     .board-viewport {
       width: 100%;
       overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      touch-action: pan-x pan-y;
       display: flex;
-      justify-content: center;
+      justify-content: flex-start;
       align-items: flex-start;
-      padding: 12px 6px;
+      padding: 12px 8px;
       border-radius: var(--radius-md);
       background: var(--bg-board);
       border: 1px solid var(--border-subtle);
-      min-height: 300px;
+      min-height: 280px;
     }
 
     body.mode-classic .board-viewport {
@@ -1310,8 +1475,9 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      touch-action: manipulation;
-      margin: auto;
+      touch-action: pan-x pan-y;
+      margin: 0 auto;
+      flex-shrink: 0;
     }
 
     /* 格子本体 */
@@ -1327,6 +1493,7 @@
       cursor: pointer;
       position: relative;
       -webkit-touch-callout: none;
+      touch-action: pan-x pan-y;
       transition: transform 90ms ease, background 120ms ease, box-shadow 120ms ease;
     }
 
@@ -1609,12 +1776,120 @@
       display: none !important;
     }
 
-    /* 响应式细节 */
-    @media (max-width: 680px) {
+    /* 移动端底部吸顶拇指操作栏（默认桌面端隐藏，移动端/触屏自动显现） */
+    .mobile-thumb-dock {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.35);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dock-segment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .dock-seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+
+    .dock-seg-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    .dock-seg-btn.active.flag-active {
+      background: var(--warn);
+      color: #111827;
+    }
+
+    .dock-mini-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 9px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dock-zoom-pair {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .dock-zoom-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 800;
+      width: 32px;
+      height: 33px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .dock-zoom-btn:active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .dock-mini-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 响应式细节与移动端深度适配 */
+    @media (max-width: 768px) {
       .app-shell {
-        padding: 10px 10px 28px;
+        padding: 10px 10px calc(86px + env(safe-area-inset-bottom, 0px));
         gap: 10px;
       }
+      .mobile-thumb-dock {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 680px) {
       .topbar {
         padding: 10px 12px;
       }
@@ -1630,6 +1905,13 @@
       }
       .control-bar {
         padding: 9px 10px;
+      }
+      .face-btn {
+        height: 40px;
+        padding: 0 10px;
+      }
+      .restart-hint {
+        font-size: 10px;
       }
     }
   </style>
@@ -1741,7 +2023,13 @@
             </div>
           </div>
 
-          <button class="face-btn" id="faceBtn" title="重新开始本局">🙂</button>
+          <div class="restart-unit">
+            <button class="face-btn" id="faceBtn" title="点击笑脸随时重新开始本局（快捷键 R）" aria-label="重新开始本局">
+              <span class="face-emoji" id="faceEmoji">🙂</span>
+              <span class="face-restart-label">↻ 重新开始</span>
+            </button>
+            <span class="restart-hint">点击随时重开 · 快捷键 R</span>
+          </div>
 
           <div class="hud-right">
             <div class="status-chip" id="bestRecordChip">🏆 最佳：--</div>
@@ -1775,6 +2063,42 @@
           <div class="opt-badges">
             <span class="status-chip good" id="hexNgChip">✨ 6 邻域无猜测待首击</span>
             <span class="status-chip good" id="hexShieldChip">🛡️ 护盾就绪 (1/1)</span>
+          </div>
+        </div>
+
+        <!-- 🔥 地狱扫雷专属机制与熔断状态条 -->
+        <div class="hell-hub" id="hellHub">
+          <div class="hell-top-row">
+            <div class="opt-badges">
+              <span class="status-chip danger" id="hellDoomChip">🔥 熔断倒计时：18s</span>
+              <span class="status-chip warn" id="hellDoubleChip">⚡ 高能双雷(×2)：0 颗</span>
+              <span class="status-chip" id="hellFogChip">👁️ 迷雾中：0 格</span>
+            </div>
+            <div class="opt-badges">
+              <button class="action-btn primary" id="btnHellFlare" title="短暂照亮全盘已翻开数字 3.5 秒（冷却 12 秒，快捷键 F）">🔦 瞬间照明 (就绪)</button>
+            </div>
+          </div>
+          <div class="hell-doom-bar"><div class="hell-doom-fill" id="hellDoomFill" style="width: 100%"></div></div>
+          <div class="hell-curses-row" id="hellCursesRow">
+            <span class="status-chip">👁️ 记忆迷雾：翻开数字限时隐匿</span>
+            <span class="status-chip">❓ 盲盒格：部分安全格不显示数字</span>
+            <span class="status-chip">⚡ 双雷格：单格计 2 雷（右键 🚩→🚩2）</span>
+            <span class="status-chip danger">💀 硬核零护盾</span>
+          </div>
+        </div>
+
+        <!-- 触屏/点击锁定范围信息条（移动端也能清晰查看 3×3 / 6邻 / 十字 / 视线范围） -->
+        <div class="range-info-bar" id="rangeInfoBar">
+          <span id="rangeInfoText">已高亮 3×3 范围</span>
+          <button class="action-btn" id="btnClearRange">取消高亮</button>
+        </div>
+
+        <!-- 宽盘面横向拖动提示条（移动端/窄屏宽棋盘自动出现，附一键大号放大） -->
+        <div class="pan-hint-bar" id="panHintBar">
+          <span>↔ 单指可左右平移 · 双指捏合可缩放</span>
+          <div style="display:inline-flex;gap:5px;align-items:center;">
+            <button class="action-btn" id="btnQuickBigZoom" style="padding:3px 8px;font-size:11px;">🔍 大号</button>
+            <button class="action-btn" id="btnCenterBoard" style="padding:3px 8px;font-size:11px;">回左侧</button>
           </div>
         </div>
 
@@ -1816,6 +2140,11 @@
         <div class="control-group">
           <button class="action-btn" id="btnDgInputMode" title="切换主点击动作（探索/砍怪 或 标记怪物等级）">⚔️ 点按：探索/斩杀</button>
           <button class="action-btn toggle-on" id="btnDgSound" title="切换音效">🔊 音效</button>
+          <div class="pill-group" aria-label="地牢格子缩放">
+            <button class="pill-btn" id="btnDgZoomOut" title="缩小格子">－</button>
+            <button class="pill-btn" id="btnDgZoomReset" title="自适应大小">自适应</button>
+            <button class="pill-btn" id="btnDgZoomIn" title="放大格子">＋</button>
+          </div>
           <button class="action-btn primary" id="btnDgRestart" title="重新开始地牢探险（快捷键 R）">🔄 重新挑战</button>
           <span class="status-chip good" id="dgBestChip">🏆 最高：第 0 层</span>
         </div>
@@ -1909,6 +2238,20 @@
         <button class="action-btn" id="btnBackToClassic">切换「经典扫雷」</button>
       </div>
     </section>
+  </div>
+
+  <!-- 移动端底部吸顶拇指操作栏（一键盲切 翻开/插旗 + 快捷放大缩小 + 提示/照明 + 重开） -->
+  <div class="mobile-thumb-dock" id="mobileThumbDock" role="toolbar" aria-label="移动端快捷操作栏">
+    <div class="dock-segment">
+      <button class="dock-seg-btn active" id="dockRevealBtn">⛏️ 翻开</button>
+      <button class="dock-seg-btn" id="dockFlagBtn">🚩 插旗</button>
+    </div>
+    <div class="dock-zoom-pair" aria-label="快捷缩放">
+      <button class="dock-zoom-btn" id="dockZoomOutBtn" title="缩小格子">－</button>
+      <button class="dock-zoom-btn" id="dockZoomInBtn" title="放大格子">＋</button>
+    </div>
+    <button class="dock-mini-btn" id="dockAuxBtn">💡 提示</button>
+    <button class="dock-mini-btn" id="dockRestartBtn">↻ 重开</button>
   </div>
 
   <script>
@@ -2058,6 +2401,34 @@
             items: [
               '<strong>免心算悬停助手</strong>：悬停任意数字格实时显示「总危险 − 已标/已露怪 = 剩余未知危险」，右键可循环标记怪物等级（<code>①~⑤</code>）。',
               '<strong>三选一强化与随身商店</strong>：清完本层全部怪物进入三选一遗物/道具构筑，金币可随时购买血瓶、雷达、透视镜与斩杀卷轴。'
+            ]
+          }
+        ]
+      });
+
+      registerMode({
+        id: 'hell',
+        name: '地狱扫雷',
+        badge: '炼狱',
+        icon: '🔥',
+        status: 'ready',
+        bodyClass: 'mode-hell',
+        subtitle: '机制驱动高难炼狱 · 记忆迷雾 + 盲盒遮蔽 + 高能双雷(×2) + 熔断震颤，零护盾真硬核',
+        features: [
+          {
+            title: '🔥 四大炼狱机制（不靠堆雷，纯靠机制提难）',
+            items: [
+              '<strong>👁️ 记忆迷雾 + 🔦 瞬间照明</strong>：已翻开数字在数秒后隐入暗影（显示为 <code>·</code>），需凭记忆推理；每 12 秒可发动「瞬间照明」（快捷键 <code>F</code>）照亮全盘 3.5 秒复盘。',
+              '<strong>❓ 盲盒问号格</strong>：约 12%~18% 安全数字格被诅咒遮蔽为 <code>?</code>，必须用周边线索交叉推演。',
+              '<strong>⚡ 高能双雷格（炼狱 II/III）</strong>：部分雷格内含双倍雷核（<code>💣×2</code>，周围数字计作 2）；右键可在 <code>🚩 → 🚩2 → 空</code> 间循环标记。',
+              '<strong>⏱️ 熔断倒计时 & 零护盾</strong>：超时未成功翻开安全格会触发「地狱震颤」，提前遮蔽 2 个清晰数字；全程强制关闭护盾与作弊提示。'
+            ]
+          },
+          {
+            title: '📱 快捷操作说明',
+            items: [
+              '<strong>智能和弦</strong>：点击清晰数字格支持按权重和弦展开 / 自动标单雷；点按未满足数字可锁定 3×3 范围高亮。',
+              '<strong>随时重开</strong>：点击顶部笑脸「↻ 重新开始」或按 <code>R</code> 立即重开本层炼狱。'
             ]
           }
         ]
@@ -2257,8 +2628,18 @@
         }
       };
 
+      const HELL_PRESETS = {
+        beginner:     { rows: 10, cols: 10, mines: 20, doubleMines: 0, corruptRatio: 0.12, fogSec: 12, doomSec: 18, label: '炼狱 I · 10×10' },
+        intermediate: { rows: 12, cols: 12, mines: 28, doubleMines: 4, corruptRatio: 0.15, fogSec: 9,  doomSec: 15, label: '炼狱 II · 12×12' },
+        expert:       { rows: 14, cols: 14, mines: 38, doubleMines: 7, corruptRatio: 0.18, fogSec: 7,  doomSec: 12, label: '炼狱 III · 14×14' }
+      };
+
+      function getHellPreset(diffKey) {
+        return HELL_PRESETS[diffKey] || HELL_PRESETS.beginner;
+      }
+
       function toneAllowedForCurrentMode() {
-        return state.modeId === 'optimized' || state.modeId === 'variants14' || state.modeId === 'hex' || state.modeId === 'dungeon';
+        return state.modeId === 'optimized' || state.modeId === 'variants14' || state.modeId === 'hex' || state.modeId === 'dungeon' || state.modeId === 'hell';
       }
 
       const SoundFX = (() => {
@@ -3986,6 +4367,18 @@
         status: 'idle', // idle | playing | won | lost
         generated: false,
         minesArr: null,
+        mineWeight: null,   // 地狱模式雷格权重（0 / 1 / 2）
+        corruptClue: null,  // 地狱模式盲盒问号遮蔽（0 / 1）
+        revealedAt: null,   // 地狱模式揭开时间戳（用于记忆迷雾衰减）
+        flagWeight: null,   // 地狱模式插旗权重（0 / 1 / 2）
+        hellDoubleCount: 0,
+        hellTotalWeight: 0,
+        hellDoomLeft: 18,
+        hellDoomMax: 18,
+        hellFlareUntil: 0,
+        hellFlareCooldownUntil: 0,
+        hellTickHandle: null,
+        lockedRangeIdx: -1, // 移动端/点按锁定的范围高亮格索引
         counts: null,
         clueTexts: null,
         rowTargets: null,
@@ -4099,12 +4492,30 @@
         mineCounter: document.getElementById('mineCounter'),
         timerDisplay: document.getElementById('timerDisplay'),
         faceBtn: document.getElementById('faceBtn'),
+        faceEmoji: document.getElementById('faceEmoji'),
         bestRecordChip: document.getElementById('bestRecordChip'),
         bvChip: document.getElementById('bvChip'),
         effChip: document.getElementById('effChip'),
 
         ngStatusChip: document.getElementById('ngStatusChip'),
         shieldStatusChip: document.getElementById('shieldStatusChip'),
+        hellDoomChip: document.getElementById('hellDoomChip'),
+        hellDoubleChip: document.getElementById('hellDoubleChip'),
+        hellFogChip: document.getElementById('hellFogChip'),
+        hellDoomFill: document.getElementById('hellDoomFill'),
+        btnHellFlare: document.getElementById('btnHellFlare'),
+        rangeInfoBar: document.getElementById('rangeInfoBar'),
+        rangeInfoText: document.getElementById('rangeInfoText'),
+        btnClearRange: document.getElementById('btnClearRange'),
+        panHintBar: document.getElementById('panHintBar'),
+        btnQuickBigZoom: document.getElementById('btnQuickBigZoom'),
+        btnCenterBoard: document.getElementById('btnCenterBoard'),
+        dockRevealBtn: document.getElementById('dockRevealBtn'),
+        dockFlagBtn: document.getElementById('dockFlagBtn'),
+        dockZoomOutBtn: document.getElementById('dockZoomOutBtn'),
+        dockZoomInBtn: document.getElementById('dockZoomInBtn'),
+        dockAuxBtn: document.getElementById('dockAuxBtn'),
+        dockRestartBtn: document.getElementById('dockRestartBtn'),
         coachBanner: document.getElementById('coachBanner'),
         coachText: document.getElementById('coachText'),
         btnDismissCoach: document.getElementById('btnDismissCoach'),
@@ -4189,11 +4600,14 @@
       function syncDifficultyLabelsAndBoardSize() {
         const isVar = state.modeId === 'variants14';
         const isHex = state.modeId === 'hex';
-        const presets = isHex ? HEX_PRESETS[state.hexShape] : (isVar ? VARIANT_DIFFICULTIES : DIFFICULTIES);
+        const isHell = state.modeId === 'hell';
+        const presets = isHex
+          ? HEX_PRESETS[state.hexShape]
+          : (isHell ? HELL_PRESETS : (isVar ? VARIANT_DIFFICULTIES : DIFFICULTIES));
         el.difficultyGroup.querySelectorAll('.pill-btn').forEach(btn => {
           const d = btn.dataset.diff;
           if (d === 'custom') {
-            btn.style.display = isHex ? 'none' : '';
+            btn.style.display = (isHex || isHell) ? 'none' : '';
             return;
           }
           if (presets[d]) btn.textContent = presets[d].label;
@@ -4209,6 +4623,20 @@
           el.btnHexTorus.textContent = (state.hexShape === 'rect' && state.hexTorus) ? '🌐 环形卷绕：开' : '🌐 环形卷绕：关';
           el.btnHexLines.classList.toggle('toggle-on', state.hexLineClues);
           el.btnHexLines.textContent = state.hexLineClues ? '📐 斜线线索：开' : '📐 斜线线索：关';
+          return;
+        }
+
+        if (isHell) {
+          if (state.difficulty === 'custom') state.difficulty = 'beginner';
+          const p = getHellPreset(state.difficulty);
+          state.rows = p.rows;
+          state.cols = p.cols;
+          state.totalMines = p.mines;
+          state.requestedMines = p.mines;
+          state.hellDoubleCount = p.doubleMines;
+          state.hellTotalWeight = p.mines + p.doubleMines;
+          state.hellDoomMax = p.doomSec;
+          state.hellDoomLeft = p.doomSec;
           return;
         }
 
@@ -4270,7 +4698,7 @@
         if (!mode) return;
         state.modeId = modeId;
 
-        document.body.classList.remove('mode-classic', 'mode-optimized', 'mode-variants', 'mode-hex', 'mode-dungeon');
+        document.body.classList.remove('mode-classic', 'mode-optimized', 'mode-variants', 'mode-hex', 'mode-dungeon', 'mode-hell');
         document.body.classList.add(mode.bodyClass);
         el.brandIcon.textContent = mode.icon;
         el.modeSubtitle.textContent = mode.subtitle;
@@ -4287,6 +4715,7 @@
           el.reservedDesc.textContent = mode.reservedDesc;
           el.reservedTags.innerHTML = mode.roadmap.map(t => `<span class="roadmap-tag">✦ ${t}</span>`).join('');
           el.reservedCodeHint.textContent = mode.codeHint;
+          syncMobileThumbDock();
           return;
         }
 
@@ -4296,6 +4725,7 @@
           el.playableContainer.classList.add('hidden-view');
           el.dungeonContainer.classList.remove('hidden-view');
           if (typeof initOrShowDungeon === 'function') initOrShowDungeon(mode);
+          syncMobileThumbDock();
           return;
         }
 
@@ -4303,16 +4733,21 @@
         el.dungeonContainer.classList.add('hidden-view');
         el.playableContainer.classList.remove('hidden-view');
 
-        // 显隐优化/变体/六边形专属控件
+        // 显隐优化/变体/六边形/地狱专属控件
         const isOpt = mode.id === 'optimized';
         const isVar = mode.id === 'variants14';
         const isHex = mode.id === 'hex';
+        const isHell = mode.id === 'hell';
         document.querySelectorAll('.opt-only').forEach(node => {
           node.style.display = (isOpt || isHex) ? '' : 'none';
         });
         document.querySelectorAll('.assist-only').forEach(node => {
           node.style.display = (isOpt || isVar || isHex) ? '' : 'none';
         });
+        // 地狱模式保留音效开关，但隐藏提示与护盾（零护盾真硬核）
+        if (isHell) {
+          el.btnSound.style.display = '';
+        }
         el.btnHint.textContent = isVar ? '💡 变体提示' : '💡 逻辑提示';
 
         // 跨模式切换时始终收起自定义面板；若之前处于自定义难度则归位为默认难度，避免尺寸串扰
@@ -4344,15 +4779,39 @@
       function computeAutoCellSize() {
         if (state.manualCellSize) return state.manualCellSize;
         const guideAllowance = (state.modeId === 'variants14' && state.variantCode === 'B') ? 38 : 0;
-        const availW = Math.max(220, el.boardViewport.clientWidth - 36 - guideAllowance);
+        const availW = Math.max(220, el.boardViewport.clientWidth - 32 - guideAllowance);
         const gap = state.modeId === 'classic' ? 0 : 3;
         const fit = Math.floor((availW - gap * (state.cols - 1)) / state.cols);
-        return Math.max(22, Math.min(38, fit));
+        // 移动端保证最小 34px 舒适大格（大图不再眯眼，且可直接单指平移 / 双指缩放 / 一键放大至 68px）
+        const minSize = window.innerWidth <= 680 ? 34 : 24;
+        return Math.max(minSize, Math.min(40, fit));
+      }
+
+      function updateZoomReadout() {
+        const curSize = state.modeId === 'hex'
+          ? Math.round(computeAutoHexRadius() / 0.7)
+          : computeAutoCellSize();
+        el.btnZoomReset.textContent = state.manualCellSize ? `${curSize}px` : '自适应';
+        if (el.btnQuickBigZoom) {
+          const isBig = state.manualCellSize && state.manualCellSize >= 46;
+          el.btnQuickBigZoom.textContent = isBig ? '🔍 还原' : '🔍 大号';
+          el.btnQuickBigZoom.classList.toggle('toggle-on', Boolean(isBig));
+        }
+      }
+
+      function updatePanHint() {
+        if (!el.panHintBar || !el.boardViewport) return;
+        requestAnimationFrame(() => {
+          const canScrollX = el.boardViewport.scrollWidth > el.boardViewport.clientWidth + 8;
+          el.panHintBar.classList.toggle('show', canScrollX);
+        });
       }
 
       function applyCellSize() {
         const size = computeAutoCellSize();
         document.documentElement.style.setProperty('--cell-size', `${size}px`);
+        updateZoomReadout();
+        updatePanHint();
       }
 
       function formatDigits(val) {
@@ -4390,7 +4849,11 @@
         }
       }
 
-      function clearNeighborHighlight() {
+      function clearNeighborHighlight(clearLock = false) {
+        if (clearLock) {
+          state.lockedRangeIdx = -1;
+          if (el.rangeInfoBar) el.rangeInfoBar.classList.remove('show');
+        }
         el.boardGrid.querySelectorAll('.neighbor-highlight, .neighbor-center').forEach(node => {
           node.classList.remove('neighbor-highlight', 'neighbor-center');
         });
@@ -4401,22 +4864,173 @@
         }
       }
 
+      /**
+       * 通用范围高亮器（供桌面悬停与移动端点击锁定共用，支持 3×3 / 6邻蜂窝 / 十字 / 四向视线 / 地狱迷雾）
+       */
+      function applyRangeHighlight(idx, lock = false) {
+        if (!state.generated || !state.revealed[idx] || state.minesArr[idx]) return;
+        const isVar = state.modeId === 'variants14';
+        const isHex = state.modeId === 'hex';
+        const isHell = state.modeId === 'hell';
+        const isOpt = state.modeId === 'optimized';
+        if (!isOpt && !isVar && !isHex && !isHell) return;
+
+        if (!isVar && !isHell && state.counts[idx] === 0) return;
+        if (isVar && state.clueTexts[idx] === '') return;
+
+        clearNeighborHighlight(false);
+        cellNodes[idx]?.classList.add('neighbor-center');
+
+        const scope = isVar ? getVariantDef(state.variantCode).clueScope : (isHex ? 'hex' : 'moore');
+        let targetCells = [];
+        let scopeName = isHex ? '6 邻域蜂窝' : '3×3 范围';
+
+        if (scope === 'cross') {
+          scopeName = '2 格十字范围';
+          targetCells = getCrossNeighbors(idx, state.rows, state.cols);
+        } else if (scope === 'eyesight') {
+          scopeName = '四向视线';
+          const r = (idx / state.cols) | 0;
+          const c = idx % state.cols;
+          const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+          for (let d = 0; d < 4; d++) {
+            let nr = r + dirs[d][0], nc = c + dirs[d][1];
+            while (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols) {
+              const nb = nr * state.cols + nc;
+              targetCells.push(nb);
+              if (state.flagged[nb] || state.shieldedMines[nb]) break;
+              nr += dirs[d][0];
+              nc += dirs[d][1];
+            }
+          }
+        } else {
+          targetCells = state.neighbors[idx];
+        }
+
+        let markedWeight = 0;
+        let unopenedCount = 0;
+        for (let k = 0; k < targetCells.length; k++) {
+          const nb = targetCells[k];
+          if (scope === 'eyesight' || !state.revealed[nb]) {
+            cellNodes[nb]?.classList.add('neighbor-highlight');
+          }
+          if (!state.revealed[nb]) {
+            if (isHell) {
+              if (state.flagWeight[nb] > 0) markedWeight += state.flagWeight[nb];
+              else unopenedCount++;
+            } else if (state.flagged[nb] || state.shieldedMines[nb]) {
+              const w = (isVar && state.variantCode === 'M') ? (isLightChecker(nb, state.cols) ? 2 : 1) : 1;
+              markedWeight += w;
+            } else {
+              unopenedCount++;
+            }
+          }
+        }
+
+        if (lock) {
+          state.lockedRangeIdx = idx;
+          let msg = '';
+          if (isHell && isHellCellFogged(idx)) {
+            msg = `🔍 迷雾格 ${scopeName}：已标权重 ${markedWeight} · 未开 ${unopenedCount} 格（可点「🔦 照明」复盘数字）`;
+          } else if (isHell && state.corruptClue[idx]) {
+            msg = `🔍 盲盒「?」${scopeName}：已标权重 ${markedWeight} · 未开 ${unopenedCount} 格`;
+          } else if (isVar && ['L', 'W', 'N', 'P', 'E'].includes(state.variantCode)) {
+            msg = `🔍 线索「${state.clueTexts[idx]}」的${scopeName}：已标 ${markedWeight} · 覆盖未开 ${unopenedCount} 格`;
+          } else {
+            const need = state.counts[idx];
+            const remain = need - markedWeight;
+            msg = `🔍 数字「${need}」的${scopeName}：已标 ${markedWeight}/${need} · 尚缺 ${remain} · 未开 ${unopenedCount} 格`;
+          }
+          el.rangeInfoText.textContent = msg;
+          el.rangeInfoBar.classList.add('show');
+        }
+      }
+
+      function syncMobileThumbDock() {
+        if (!el.dockRevealBtn) return;
+        const isDg = state.modeId === 'dungeon';
+        const isFlagMode = isDg ? (dg.inputAction === 'mark') : (state.inputAction === 'flag');
+
+        el.dockRevealBtn.textContent = isDg ? '⚔️ 探索' : '⛏️ 翻开';
+        el.dockFlagBtn.textContent = isDg
+          ? '🚩 标级'
+          : (state.modeId === 'hell' && state.hellDoubleCount > 0 ? '🚩 标雷/×2' : '🚩 插旗');
+
+        el.dockRevealBtn.classList.toggle('active', !isFlagMode);
+        el.dockFlagBtn.classList.toggle('active', isFlagMode);
+        el.dockFlagBtn.classList.toggle('flag-active', isFlagMode);
+
+        // 同步顶部按钮文字
+        if (!isDg) {
+          if (state.inputAction === 'flag') {
+            el.btnInputMode.textContent = '🚩 点按：插旗';
+            el.btnInputMode.classList.add('warn-on');
+          } else {
+            el.btnInputMode.textContent = '⛏️ 点按：翻开';
+            el.btnInputMode.classList.remove('warn-on');
+          }
+        } else {
+          if (dg.inputAction === 'mark') {
+            dgEl.btnInputMode.textContent = '🚩 点按：标记怪级';
+            dgEl.btnInputMode.classList.add('warn-on');
+          } else {
+            dgEl.btnInputMode.textContent = '⚔️ 点按：探索/斩杀';
+            dgEl.btnInputMode.classList.remove('warn-on');
+          }
+        }
+
+        // 底部辅助按钮按模式自适应
+        if (state.modeId === 'classic') {
+          el.dockAuxBtn.style.display = 'none';
+        } else if (state.modeId === 'hell') {
+          el.dockAuxBtn.style.display = '';
+          const now = performance.now();
+          if (!state.generated || state.status !== 'playing') {
+            el.dockAuxBtn.textContent = '🔦 照明';
+            el.dockAuxBtn.disabled = true;
+          } else if (now < state.hellFlareUntil) {
+            el.dockAuxBtn.textContent = '🔦 照明中';
+            el.dockAuxBtn.disabled = true;
+          } else if (now < state.hellFlareCooldownUntil) {
+            const sec = Math.ceil((state.hellFlareCooldownUntil - now) / 1000);
+            el.dockAuxBtn.textContent = `🔦 ${sec}s`;
+            el.dockAuxBtn.disabled = true;
+          } else {
+            el.dockAuxBtn.textContent = '🔦 照明';
+            el.dockAuxBtn.disabled = false;
+          }
+        } else if (isDg) {
+          el.dockAuxBtn.style.display = '';
+          el.dockAuxBtn.textContent = dg.armedItem === 'radar' ? '📡 取消' : `📡 雷达(${dg.items.radar})`;
+          el.dockAuxBtn.disabled = !dg.generated || dg.status !== 'playing' || (dg.items.radar <= 0 && dg.armedItem !== 'radar');
+        } else {
+          el.dockAuxBtn.style.display = '';
+          el.dockAuxBtn.textContent = state.modeId === 'variants14' ? '💡 变体提示' : '💡 提示';
+          el.dockAuxBtn.disabled = false;
+        }
+      }
+
       function updateHUD() {
         let flaggedCount = 0;
         let shieldedCount = 0;
-        if (state.flagged) {
-          for (let i = 0; i < state.flagged.length; i++) {
-            if (state.flagged[i]) flaggedCount++;
-            if (state.shieldedMines[i]) shieldedCount++;
+        if (state.modeId === 'hell' && state.flagWeight) {
+          for (let i = 0; i < state.flagWeight.length; i++) flaggedCount += state.flagWeight[i];
+          el.mineCounter.textContent = formatDigits(state.hellTotalWeight - flaggedCount);
+        } else {
+          if (state.flagged) {
+            for (let i = 0; i < state.flagged.length; i++) {
+              if (state.flagged[i]) flaggedCount++;
+              if (state.shieldedMines[i]) shieldedCount++;
+            }
           }
+          el.mineCounter.textContent = formatDigits(state.totalMines - flaggedCount - shieldedCount);
         }
-        el.mineCounter.textContent = formatDigits(state.totalMines - flaggedCount - shieldedCount);
         el.timerDisplay.textContent = formatDigits(state.elapsedSec);
 
-        // 表情按钮
-        if (state.status === 'won') el.faceBtn.textContent = '😎';
-        else if (state.status === 'lost') el.faceBtn.textContent = '😵';
-        else el.faceBtn.textContent = '🙂';
+        // 表情按钮（只更新 emoji span，保留「↻ 重新开始」文字）
+        if (state.status === 'won') el.faceEmoji.textContent = '😎';
+        else if (state.status === 'lost') el.faceEmoji.textContent = '😵';
+        else el.faceEmoji.textContent = '🙂';
 
         // 最佳纪录
         const best = getBestRecord(getRecordScopeId(), state.difficulty);
@@ -4424,6 +5038,10 @@
 
         if (state.modeId === 'variants14' && state.variantCode === 'B') {
           updateBalanceGuides();
+        }
+
+        if (state.modeId === 'hell') {
+          updateHellHUD();
         }
 
         // 护盾状态同步（优化模式与十四种变体共用）
@@ -4488,6 +5106,183 @@
             applyShieldChip(el.shieldStatusChip);
           }
         }
+
+        syncMobileThumbDock();
+      }
+
+      /* =========================================================================
+       * 5.5 🔥 地狱扫雷（机制驱动高难）专用逻辑：迷雾、盲盒、双雷核、熔断震颤
+       * ========================================================================= */
+      function isHellCellFogged(idx) {
+        if (state.modeId !== 'hell' || !state.generated || state.status !== 'playing') return false;
+        if (!state.revealed[idx] || state.minesArr[idx] || state.counts[idx] === 0 || state.corruptClue[idx]) return false;
+        const now = performance.now();
+        if (now < state.hellFlareUntil) return false;
+        const preset = getHellPreset(state.difficulty);
+        return state.revealedAt[idx] === 0 || (now - state.revealedAt[idx]) >= preset.fogSec * 1000;
+      }
+
+      function generateHellBoard(startIdx) {
+        const preset = getHellPreset(state.difficulty);
+        const total = state.rows * state.cols;
+        const neighbors = buildNeighborTable(state.rows, state.cols);
+        const forbidden = new Set([startIdx, ...neighbors[startIdx]]);
+        const pool = [];
+        for (let i = 0; i < total; i++) if (!forbidden.has(i)) pool.push(i);
+        shuffleInPlace(pool);
+
+        const minesArr = new Uint8Array(total);
+        const mineWeight = new Uint8Array(total);
+        const actualMines = Math.min(preset.mines, pool.length);
+        const actualDoubles = Math.min(preset.doubleMines, actualMines);
+
+        for (let i = 0; i < actualMines; i++) {
+          const idx = pool[i];
+          minesArr[idx] = 1;
+          mineWeight[idx] = i < actualDoubles ? 2 : 1;
+        }
+
+        // 按雷格权重计算周围总危险值（普通雷 +1，高能双雷 +2）
+        const counts = new Uint8Array(total);
+        for (let i = 0; i < total; i++) {
+          if (minesArr[i]) continue;
+          let sum = 0;
+          const nbs = neighbors[i];
+          for (let k = 0; k < nbs.length; k++) sum += mineWeight[nbs[k]];
+          counts[i] = sum;
+        }
+
+        // 选取盲盒问号格（仅落在非 0 且非首击 3×3 的安全数字格上，确保开局友好且 0 泛洪不受破坏）
+        const corruptClue = new Uint8Array(total);
+        const corruptCandidates = [];
+        for (let i = 0; i < total; i++) {
+          if (!minesArr[i] && counts[i] > 0 && !forbidden.has(i)) corruptCandidates.push(i);
+        }
+        shuffleInPlace(corruptCandidates);
+        const corruptCount = Math.floor(corruptCandidates.length * preset.corruptRatio);
+        for (let i = 0; i < corruptCount; i++) corruptClue[corruptCandidates[i]] = 1;
+
+        return {
+          minesArr,
+          mineWeight,
+          counts,
+          corruptClue,
+          neighbors,
+          actualMines,
+          actualDoubles,
+          totalWeight: actualMines + actualDoubles
+        };
+      }
+
+      function updateHellHUD() {
+        if (state.modeId !== 'hell') return;
+        const preset = getHellPreset(state.difficulty);
+        const now = performance.now();
+        let foggedCount = 0;
+        if (state.generated && state.status === 'playing') {
+          const total = state.rows * state.cols;
+          for (let i = 0; i < total; i++) {
+            if (isHellCellFogged(i)) foggedCount++;
+          }
+        }
+        el.hellDoomChip.textContent = `🔥 熔断倒计时：${Math.max(0, Math.ceil(state.hellDoomLeft))}s`;
+        el.hellDoomChip.className = 'status-chip ' + (state.hellDoomLeft <= 5 ? 'danger' : 'warn');
+        el.hellDoomFill.style.width = `${Math.max(0, Math.min(100, Math.round((state.hellDoomLeft / Math.max(1, state.hellDoomMax)) * 100)))}%`;
+        el.hellDoubleChip.textContent = state.hellDoubleCount > 0
+          ? `⚡ 高能双雷(×2)：${state.hellDoubleCount} 颗（总雷权 ${state.hellTotalWeight}）`
+          : `⚡ 本阶无双雷 · 盲盒 ${Math.round(preset.corruptRatio * 100)}% · 迷雾 ${preset.fogSec}s`;
+        el.hellFogChip.textContent = `👁️ 迷雾遮蔽中：${foggedCount} 格`;
+
+        if (!state.generated || state.status !== 'playing') {
+          el.btnHellFlare.textContent = '🔦 瞬间照明 (待开局)';
+          el.btnHellFlare.disabled = true;
+        } else if (now < state.hellFlareUntil) {
+          const rem = ((state.hellFlareUntil - now) / 1000).toFixed(1);
+          el.btnHellFlare.textContent = `🔦 全盘照明中 (${rem}s)`;
+          el.btnHellFlare.disabled = true;
+        } else if (now < state.hellFlareCooldownUntil) {
+          const cd = Math.ceil((state.hellFlareCooldownUntil - now) / 1000);
+          el.btnHellFlare.textContent = `🔦 照明冷却 (${cd}s)`;
+          el.btnHellFlare.disabled = true;
+        } else {
+          el.btnHellFlare.textContent = '🔦 瞬间照明 (就绪 · F)';
+          el.btnHellFlare.disabled = false;
+        }
+      }
+
+      function refreshHellFogCells() {
+        if (state.modeId !== 'hell' || !state.generated) return;
+        const total = state.rows * state.cols;
+        const flaring = performance.now() < state.hellFlareUntil;
+        for (let i = 0; i < total; i++) {
+          if (!state.revealed[i] || state.minesArr[i] || state.counts[i] === 0 || state.corruptClue[i]) continue;
+          const node = cellNodes[i];
+          if (!node) continue;
+          const shouldFog = isHellCellFogged(i);
+          const hasFog = node.classList.contains('hell-fog');
+          const hasFlare = node.classList.contains('hell-flare');
+          if (shouldFog !== hasFog || flaring !== hasFlare) {
+            renderCell(i);
+          }
+        }
+      }
+
+      function triggerHellQuake() {
+        const total = state.rows * state.cols;
+        const visibleNums = [];
+        for (let i = 0; i < total; i++) {
+          if (state.revealed[i] && !state.minesArr[i] && state.counts[i] > 0 && !state.corruptClue[i] && !isHellCellFogged(i)) {
+            visibleNums.push(i);
+          }
+        }
+        shuffleInPlace(visibleNums);
+        const affected = visibleNums.slice(0, 2);
+        affected.forEach(idx => {
+          state.revealedAt[idx] = 0;
+          renderCell(idx);
+        });
+        state.hellDoomLeft = state.hellDoomMax;
+        SoundFX.shield();
+        showCoach(
+          affected.length > 0
+            ? `🔥 熔断超时触发「地狱震颤」！已提前将 ${affected.length} 个清晰数字吞入迷雾，快翻开安全格重置倒计时！`
+            : '🔥 熔断倒计时重置！继续推进翻开安全格以保持节奏。',
+          'is-shield'
+        );
+      }
+
+      function triggerHellFlare() {
+        if (state.modeId !== 'hell' || state.status !== 'playing' || !state.generated) return;
+        const now = performance.now();
+        if (now < state.hellFlareUntil || now < state.hellFlareCooldownUntil) return;
+        state.hellFlareUntil = now + 3500;
+        state.hellFlareCooldownUntil = now + 12000;
+        SoundFX.reveal(4);
+        refreshHellFogCells();
+        updateHellHUD();
+        syncMobileThumbDock();
+        showCoach('🔦 瞬间照明发动！全盘已翻开数字清晰显现 3.5 秒，抓紧记忆推理！');
+      }
+
+      function startHellLoop() {
+        stopHellLoop();
+        state.hellTickHandle = setInterval(() => {
+          if (state.modeId !== 'hell' || state.status !== 'playing' || !state.generated) return;
+          state.hellDoomLeft = Math.max(0, state.hellDoomLeft - 0.5);
+          if (state.hellDoomLeft <= 0) {
+            triggerHellQuake();
+          }
+          refreshHellFogCells();
+          updateHellHUD();
+          syncMobileThumbDock();
+        }, 500);
+      }
+
+      function stopHellLoop() {
+        if (state.hellTickHandle) {
+          clearInterval(state.hellTickHandle);
+          state.hellTickHandle = null;
+        }
       }
 
       /* =========================================================================
@@ -4506,20 +5301,27 @@
           clearInterval(state.timerHandle);
           state.timerHandle = null;
         }
+        stopHellLoop();
       }
 
       function resetGame() {
         stopTimer();
         clearHintHighlight();
+        clearNeighborHighlight(true);
         hideCoach();
 
         // 确保每局重开回到用户设定的目标雷数（不继承上一局变体微调后的值）
         state.totalMines = state.requestedMines;
         const isHex = state.modeId === 'hex';
+        const isHell = state.modeId === 'hell';
         const total = getCellTotal();
         state.status = 'idle';
         state.generated = false;
         state.minesArr = new Uint8Array(total);
+        state.mineWeight = new Uint8Array(total);
+        state.corruptClue = new Uint8Array(total);
+        state.revealedAt = new Float64Array(total);
+        state.flagWeight = new Uint8Array(total);
         state.counts = new Uint8Array(total);
         state.clueTexts = new Array(total).fill('');
         state.rowTargets = null;
@@ -4535,8 +5337,17 @@
         state.bvValue = null;
         state.verifiedNoGuess = false;
         state.solvedRatio = 0;
-        state.shieldStartedActive = state.shieldEnabled;
-        state.shieldsLeft = state.shieldEnabled ? 1 : 0;
+        state.shieldStartedActive = isHell ? false : state.shieldEnabled;
+        state.shieldsLeft = (!isHell && state.shieldEnabled) ? 1 : 0;
+        if (isHell) {
+          const p = getHellPreset(state.difficulty);
+          state.hellDoubleCount = p.doubleMines;
+          state.hellTotalWeight = p.mines + p.doubleMines;
+          state.hellDoomMax = p.doomSec;
+          state.hellDoomLeft = p.doomSec;
+          state.hellFlareUntil = 0;
+          state.hellFlareCooldownUntil = 0;
+        }
 
         applyCellSize();
         if (isHex) {
@@ -4544,7 +5355,9 @@
         } else {
           buildBoardDOM();
         }
+        el.boardViewport.scrollLeft = 0;
         updateHUD();
+        updatePanHint();
       }
 
       const HEX_NUM_COLORS = {
@@ -4557,7 +5370,7 @@
       };
 
       function computeAutoHexRadius() {
-        if (state.manualCellSize) return Math.max(14, Math.min(34, Math.round(state.manualCellSize * 0.7)));
+        if (state.manualCellSize) return Math.max(15, Math.min(46, Math.round(state.manualCellSize * 0.7)));
         const topo = state.hexTopology;
         if (!topo || !topo.cells.length) return 22;
         let minX = Infinity, maxX = -Infinity;
@@ -4568,7 +5381,8 @@
         const spanUnits = (maxX - minX) + HEX_SQRT3 + (state.hexLineClues ? 2.8 : 1.0);
         const availW = Math.max(260, el.boardViewport.clientWidth - 28);
         const fitR = Math.floor(availW / spanUnits);
-        return Math.max(15, Math.min(26, fitR));
+        const minR = window.innerWidth <= 680 ? 20 : 16;
+        return Math.max(minR, Math.min(28, fitR));
       }
 
       function hexPolygonPoints(cx, cy, r) {
@@ -4757,6 +5571,8 @@
         if (c === 0) return false;
         const isVar = state.modeId === 'variants14';
         if (isVar && ['L', 'W', 'N', 'P', 'E'].includes(state.variantCode)) return false;
+        const isHell = state.modeId === 'hell';
+        if (isHell && (state.corruptClue[cellIdx] || isHellCellFogged(cellIdx))) return false;
 
         const isMultiple = isVar && state.variantCode === 'M';
         const isCross = isVar && state.variantCode === 'X';
@@ -4764,6 +5580,11 @@
         let markedW = 0, unW = 0, unCount = 0;
         for (let k = 0; k < nbs.length; k++) {
           const nb = nbs[k];
+          if (isHell) {
+            if (state.flagWeight[nb] > 0) markedW += state.flagWeight[nb];
+            else if (!state.revealed[nb]) { unCount++; unW += 1; }
+            continue;
+          }
           const w = isMultiple ? (isLightChecker(nb, state.cols) ? 2 : 1) : 1;
           if (state.flagged[nb] || state.shieldedMines[nb]) markedW += w;
           else if (!state.revealed[nb]) { unCount++; unW += w; }
@@ -4771,6 +5592,7 @@
         if (unCount === 0) return false;
         if (markedW > c) return false; // 过标时点击无效，不显示可点击手型
         if (state.modeId === 'classic') return markedW === c;
+        if (isHell) return markedW === c || (state.hellDoubleCount === 0 && markedW + unW === c);
         return markedW === c || (markedW + unW === c);
       }
 
@@ -4848,6 +5670,7 @@
         node.style.removeProperty('--ripple-delay');
 
         const isVar = state.modeId === 'variants14';
+        const isHell = state.modeId === 'hell';
         const vDef = isVar ? getVariantDef(state.variantCode) : null;
         if (isVar && vDef.checkerboard) {
           node.classList.add(isLightChecker(idx, state.cols) ? 'checker-light' : 'checker-dark');
@@ -4861,16 +5684,26 @@
 
         if (state.revealed[idx]) {
           node.classList.add('revealed');
-          if (rippleDelayMs >= 0 && (state.modeId === 'optimized' || isVar)) {
+          if (rippleDelayMs >= 0 && (state.modeId === 'optimized' || isVar || isHell)) {
             node.classList.add('ripple-in');
             node.style.setProperty('--ripple-delay', `${rippleDelayMs}ms`);
           }
           if (state.minesArr[idx]) {
-            node.classList.add(idx === state.hitMineIdx ? 'mine-hit' : 'mine-revealed');
-            node.textContent = '💣';
+            const isDouble = isHell && state.mineWeight[idx] === 2;
+            node.classList.add(idx === state.hitMineIdx ? 'mine-hit' : (isDouble ? 'hell-double-mine' : 'mine-revealed'));
+            node.textContent = isDouble ? '💣2' : '💣';
+          } else if (isHell && state.corruptClue[idx] && state.status === 'playing') {
+            node.classList.add('hell-corrupt');
+            node.textContent = '?';
+          } else if (isHell && isHellCellFogged(idx)) {
+            node.classList.add('hell-fog');
+            node.textContent = '·';
           } else {
             const c = state.counts[idx];
             const txt = isVar ? state.clueTexts[idx] : (c > 0 ? String(c) : '');
+            if (isHell && performance.now() < state.hellFlareUntil && c > 0 && !state.corruptClue[idx]) {
+              node.classList.add('hell-flare');
+            }
             if (txt !== '') {
               const colorNum = Math.min(12, Math.max(1, c));
               if (txt === '0') node.classList.add('clue-zero');
@@ -4886,7 +5719,18 @@
           }
         } else {
           node.classList.add('hidden');
-          if (state.flagged[idx]) {
+          if (isHell && state.flagWeight[idx] > 0) {
+            node.classList.add('flagged');
+            if (state.flagWeight[idx] === 2) {
+              node.classList.add('hell-double-flag');
+              node.textContent = '🚩2';
+            } else {
+              node.textContent = '🚩';
+            }
+            if (state.status === 'lost' && state.mineWeight[idx] !== state.flagWeight[idx]) {
+              node.classList.add('wrong-flag');
+            }
+          } else if (state.flagged[idx]) {
             node.classList.add('flagged');
             node.textContent = '🚩';
             if (state.status === 'lost' && !state.minesArr[idx]) {
@@ -4928,11 +5772,32 @@
         // 首击开局前清理玩家未开局时随手预标的旗帜/问号，防止假旗阻断首击泛洪与污染逻辑推演
         const totalCells = getCellTotal();
         for (let i = 0; i < totalCells; i++) {
-          if (state.flagged[i] || state.questioned[i]) {
+          if (state.flagged[i] || state.questioned[i] || (state.flagWeight && state.flagWeight[i] > 0)) {
             state.flagged[i] = 0;
             state.questioned[i] = 0;
+            if (state.flagWeight) state.flagWeight[i] = 0;
             renderCell(i);
           }
+        }
+
+        if (state.modeId === 'hell') {
+          const gen = generateHellBoard(firstIdx);
+          state.minesArr = gen.minesArr;
+          state.mineWeight = gen.mineWeight;
+          state.corruptClue = gen.corruptClue;
+          state.counts = gen.counts;
+          state.neighbors = gen.neighbors;
+          state.totalMines = gen.actualMines;
+          state.hellDoubleCount = gen.actualDoubles;
+          state.hellTotalWeight = gen.totalWeight;
+          state.hellDoomLeft = state.hellDoomMax;
+          state.hellFlareUntil = 0;
+          state.hellFlareCooldownUntil = 0;
+          state.generated = true;
+          state.status = 'playing';
+          startTimer();
+          startHellLoop();
+          return;
         }
 
         if (state.modeId === 'hex') {
@@ -5013,18 +5878,28 @@
 
       function revealFrom(startIdx) {
         if (state.status === 'won' || state.status === 'lost') return;
-        if (state.flagged[startIdx] || state.shieldedMines[startIdx]) return;
+        if (state.flagged[startIdx] || state.shieldedMines[startIdx] || (state.modeId === 'hell' && state.flagWeight[startIdx] > 0)) return;
 
         clearHintHighlight(true);
-        clearNeighborHighlight();
         const isFirstClick = !state.generated;
         ensureBoardGenerated(startIdx);
 
         if (state.revealed[startIdx]) {
-          handleRevealedNumberClick(startIdx);
+          // 若满足和弦/自动插旗则执行；否则在优化/变体/六边形/地狱模式下锁定高亮该格范围（移动端 3×3 / 6邻 / 十字 / 视线 核心体验！）
+          if (isCellActionableForChord(startIdx)) {
+            clearNeighborHighlight(true);
+            handleRevealedNumberClick(startIdx);
+          } else if (state.modeId !== 'classic') {
+            if (state.lockedRangeIdx === startIdx) {
+              clearNeighborHighlight(true);
+            } else {
+              applyRangeHighlight(startIdx, true);
+            }
+          }
           return;
         }
 
+        clearNeighborHighlight(true);
         state.clicks++;
 
         // 踩雷处理
@@ -5046,11 +5921,14 @@
         }
 
         const isVar = state.modeId === 'variants14';
+        const isHell = state.modeId === 'hell';
         const vDef = isVar ? getVariantDef(state.variantCode) : null;
+        const now = performance.now();
 
         // BFS 泛洪展开（记录波纹距离以触发涟漪动画）
         const queue = [[startIdx, 0]];
         state.revealed[startIdx] = 1;
+        if (isHell) state.revealedAt[startIdx] = now;
         state.questioned[startIdx] = 0;
         const openedCells = [];
         let newlyRevealed = 0;
@@ -5069,12 +5947,18 @@
             : state.neighbors[cur];
           for (let k = 0; k < nbs.length; k++) {
             const nb = nbs[k];
-            if (!state.revealed[nb] && !state.flagged[nb] && !state.shieldedMines[nb] && !state.minesArr[nb]) {
+            const isMarked = state.flagged[nb] || state.shieldedMines[nb] || (isHell && state.flagWeight[nb] > 0);
+            if (!state.revealed[nb] && !isMarked && !state.minesArr[nb]) {
               state.revealed[nb] = 1;
+              if (isHell) state.revealedAt[nb] = now;
               state.questioned[nb] = 0;
               queue.push([nb, dist + 1]);
             }
           }
+        }
+
+        if (isHell && newlyRevealed > 0) {
+          state.hellDoomLeft = state.hellDoomMax;
         }
 
         // 变体模式首击礼遇：若首击仅揭开极少安全格，自动揭示一片连通初始安全线索区
@@ -5117,8 +6001,11 @@
         if (count === 0) return;
 
         const isVar = state.modeId === 'variants14';
+        const isHell = state.modeId === 'hell';
         // 谎言/雷墙/相杀/分段/视野的数字不代表简单邻格总数，禁用盲目和弦防误杀
         if (isVar && ['L', 'W', 'N', 'P', 'E'].includes(state.variantCode)) return;
+        // 地狱模式：盲盒格或已入迷雾格不可盲目和弦
+        if (isHell && (state.corruptClue[idx] || isHellCellFogged(idx))) return;
 
         const isMultiple = isVar && state.variantCode === 'M';
         const isCross = isVar && state.variantCode === 'X';
@@ -5129,6 +6016,11 @@
         const unopened = [];
         for (let k = 0; k < nbs.length; k++) {
           const nb = nbs[k];
+          if (isHell) {
+            if (state.flagWeight[nb] > 0) markedWeight += state.flagWeight[nb];
+            else if (!state.revealed[nb]) { unopened.push(nb); unopenedWeight += 1; }
+            continue;
+          }
           const w = isMultiple ? (isLightChecker(nb, state.cols) ? 2 : 1) : 1;
           if (state.flagged[nb] || state.shieldedMines[nb]) markedWeight += w;
           else if (!state.revealed[nb]) {
@@ -5141,14 +6033,16 @@
         // 1. 和弦展开
         if (markedWeight === count) {
           clearHintHighlight(true);
-          clearNeighborHighlight();
+          clearNeighborHighlight(true);
           state.clicks++;
           let revealedTotal = 0;
           const touched = [idx];
           const vDef = isVar ? getVariantDef(state.variantCode) : null;
+          const now = performance.now();
           for (let i = 0; i < unopened.length; i++) {
             const target = unopened[i];
-            if (state.revealed[target] || state.flagged[target] || state.shieldedMines[target]) continue;
+            const isMarked = state.flagged[target] || state.shieldedMines[target] || (isHell && state.flagWeight[target] > 0);
+            if (state.revealed[target] || isMarked) continue;
             if (state.minesArr[target]) {
               if ((state.modeId === 'optimized' || isVar || state.modeId === 'hex') && state.shieldEnabled && state.shieldsLeft > 0) {
                 state.shieldsLeft--;
@@ -5164,6 +6058,7 @@
             }
             const q = [[target, 0]];
             state.revealed[target] = 1;
+            if (isHell) state.revealedAt[target] = now;
             state.questioned[target] = 0;
             while (q.length) {
               const [cur, dist] = q.shift();
@@ -5175,14 +6070,17 @@
               const cnbs = isCross ? getCrossNeighbors(cur, state.rows, state.cols) : state.neighbors[cur];
               for (let j = 0; j < cnbs.length; j++) {
                 const nb2 = cnbs[j];
-                if (!state.revealed[nb2] && !state.flagged[nb2] && !state.shieldedMines[nb2] && !state.minesArr[nb2]) {
+                const isM2 = state.flagged[nb2] || state.shieldedMines[nb2] || (isHell && state.flagWeight[nb2] > 0);
+                if (!state.revealed[nb2] && !isM2 && !state.minesArr[nb2]) {
                   state.revealed[nb2] = 1;
+                  if (isHell) state.revealedAt[nb2] = now;
                   state.questioned[nb2] = 0;
                   q.push([nb2, dist + 1]);
                 }
               }
             }
           }
+          if (isHell && revealedTotal > 0) state.hellDoomLeft = state.hellDoomMax;
           touched.forEach(i => refreshChordCursorAround(i));
           if (revealedTotal > 0) SoundFX.reveal(revealedTotal);
           updateHUD();
@@ -5190,14 +6088,16 @@
           return;
         }
 
-        // 2. 优化模式 / 变体模式 / 六边形模式：剩余权重恰等于欠缺数值 -> 一键自动插旗
-        if ((state.modeId === 'optimized' || isVar || state.modeId === 'hex') && markedWeight + unopenedWeight === count) {
+        // 2. 优化模式 / 变体模式 / 六边形模式 / 地狱无双雷阶：剩余权重恰等于欠缺数值 -> 一键自动插旗
+        const allowAutoFlag = state.modeId === 'optimized' || isVar || state.modeId === 'hex' || (isHell && state.hellDoubleCount === 0);
+        if (allowAutoFlag && markedWeight + unopenedWeight === count) {
           clearHintHighlight(true);
-          clearNeighborHighlight();
+          clearNeighborHighlight(true);
           state.clicks++;
           for (let i = 0; i < unopened.length; i++) {
             const target = unopened[i];
-            state.flagged[target] = 1;
+            if (isHell) state.flagWeight[target] = 1;
+            else state.flagged[target] = 1;
             state.questioned[target] = 0;
             renderCell(target);
             refreshChordCursorAround(target);
@@ -5207,11 +6107,15 @@
         }
       }
 
+      function triggerHaptic(ms = 16) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      }
+
       function toggleFlag(idx) {
         if (state.status === 'won' || state.status === 'lost') return;
         if (state.revealed[idx] || state.shieldedMines[idx]) return;
         clearHintHighlight(true);
-        clearNeighborHighlight();
+        const keepLock = state.lockedRangeIdx;
 
         if (state.modeId === 'classic') {
           // 经典三态循环：空 -> 🚩 -> ? -> 空
@@ -5223,8 +6127,15 @@
           } else {
             state.questioned[idx] = 0;
           }
+        } else if (state.modeId === 'hell') {
+          // 地狱模式：有双雷时循环 空 -> 🚩(1) -> 🚩2(2) -> 空；无双雷时二态 空 <-> 🚩
+          const maxW = state.hellDoubleCount > 0 ? 2 : 1;
+          state.flagWeight[idx] = (state.flagWeight[idx] + 1) % (maxW + 1);
+          state.flagged[idx] = state.flagWeight[idx] > 0 ? 1 : 0;
+          state.questioned[idx] = 0;
+          SoundFX.flag(state.flagWeight[idx] > 0);
         } else {
-          // 优化模式高效二态：空 <-> 🚩
+          // 优化/变体/六边形模式高效二态：空 <-> 🚩
           state.flagged[idx] = state.flagged[idx] ? 0 : 1;
           state.questioned[idx] = 0;
           if (state.generated && state.flagged[idx]) state.clicks++;
@@ -5233,20 +6144,25 @@
 
         renderCell(idx);
         if (state.generated) refreshChordCursorAround(idx);
+        if (keepLock >= 0) applyRangeHighlight(keepLock, true);
         updateHUD();
       }
 
       function triggerDefeat(hitIdx) {
         stopTimer();
+        clearNeighborHighlight(true);
         state.status = 'lost';
         state.hitMineIdx = hitIdx;
         SoundFX.boom();
 
         const total = getCellTotal();
+        const isHell = state.modeId === 'hell';
         for (let i = 0; i < total; i++) {
-          if (state.minesArr[i] && !state.flagged[i] && !state.shieldedMines[i]) {
+          if (state.minesArr[i] && !state.flagged[i] && !state.shieldedMines[i] && !(isHell && state.flagWeight[i] > 0)) {
             state.revealed[i] = 1;
             renderCell(i);
+          } else if (isHell && (state.flagWeight[i] > 0 || state.revealed[i])) {
+            renderCell(i); // 终局解除迷雾与盲盒、标出雷权错误
           } else if (state.flagged[i] && !state.minesArr[i]) {
             renderCell(i); // 标出误插旗 ✕
           }
@@ -5254,7 +6170,7 @@
 
         clearAllChordCursors();
         updateHUD();
-        showCoach('💥 踩到地雷！棋盘已进入复盘视图：红色 ✕ 为误插旗位置，点击顶部表情可立即重开。', 'is-defeat');
+        showCoach('💥 踩到地雷！棋盘已进入复盘视图：红色 ✕ 为误插旗位置，点击顶部笑脸「↻ 重新开始」立即重开。', 'is-defeat');
       }
 
       function checkVictory() {
@@ -5267,12 +6183,22 @@
         if (revealedSafe < total - state.totalMines) return;
 
         stopTimer();
+        clearNeighborHighlight(true);
         state.status = 'won';
 
-        // 自动为剩余未插旗的雷补上旗帜
+        const isHell = state.modeId === 'hell';
+        // 自动为剩余未插旗的雷补上旗帜（地狱模式同步补全双雷标记并解除全盘迷雾）
         for (let i = 0; i < total; i++) {
-          if (state.minesArr[i] && !state.flagged[i] && !state.shieldedMines[i]) {
-            state.flagged[i] = 1;
+          if (state.minesArr[i] && !state.shieldedMines[i]) {
+            if (isHell) {
+              state.flagWeight[i] = state.mineWeight[i];
+              state.flagged[i] = 1;
+              renderCell(i);
+            } else if (!state.flagged[i]) {
+              state.flagged[i] = 1;
+              renderCell(i);
+            }
+          } else if (isHell && state.revealed[i]) {
             renderCell(i);
           }
         }
@@ -5294,6 +6220,8 @@
         } else if (state.modeId === 'variants14') {
           const v = getVariantDef(state.variantCode);
           extra = ` · 已点亮「十四种扫雷变体 · ${v.code} ${v.name}」通关徽章！`;
+        } else if (isHell) {
+          extra = ` · 🔥 征服「${getHellPreset(state.difficulty).label}」地狱炼狱！`;
         }
         showCoach(
           `🎉 排雷成功！用时 ${state.elapsedSec} 秒${isNewBest ? ' · 刷新个人最佳纪录！' : ''}${extra}`,
@@ -5418,6 +6346,9 @@
       let longPressTimer = null;
       let lastLongPressTime = -Infinity;
       let lastLongPressIdx = -1;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let lastTouchDragTime = -Infinity;
       let suppressDualContext = false;
       let suppressDualClick = false;
 
@@ -5462,8 +6393,9 @@
             e.preventDefault();
             handleRevealedNumberClick(idx);
           } else if (e.button === 0 && (state.status === 'idle' || state.status === 'playing')) {
-            if (!state.revealed[idx] && !state.flagged[idx] && !state.shieldedMines[idx]) {
-              el.faceBtn.textContent = '😮';
+            const isMarked = state.flagged[idx] || state.shieldedMines[idx] || (state.modeId === 'hell' && state.flagWeight[idx] > 0);
+            if (!state.revealed[idx] && !isMarked) {
+              el.faceEmoji.textContent = '😮';
             }
           }
         });
@@ -5473,10 +6405,12 @@
             suppressDualClick = false;
             return;
           }
+          const now = performance.now();
+          // 刚刚拖拽平移过棋盘 -> 拦截误触点击
+          if (now - lastTouchDragTime < 350) return;
           const cell = e.target.closest(cellSelector);
           if (!cell) return;
           const idx = Number(cell.dataset.idx);
-          const now = performance.now();
           if (idx === lastLongPressIdx && now - lastLongPressTime < 550) {
             lastLongPressTime = -Infinity;
             lastLongPressIdx = -1;
@@ -5492,19 +6426,35 @@
         containerEl.addEventListener('touchstart', e => {
           cancelLongPressTimer();
           if (e.touches && e.touches.length > 1) return;
+          const t = e.touches && e.touches[0];
+          if (t) {
+            touchStartX = t.clientX;
+            touchStartY = t.clientY;
+          }
           const cell = e.target.closest(cellSelector);
           if (!cell) return;
           const idx = Number(cell.dataset.idx);
-          longPressTimer = setTimeout(() => {
-            longPressTimer = null;
-            lastLongPressTime = performance.now();
-            lastLongPressIdx = idx;
-            toggleFlag(idx);
-          }, 380);
+          // 仅对未翻开格启用 260ms 快捷长按插旗 + 微震反馈
+          if (!state.revealed[idx] && !state.shieldedMines[idx]) {
+            longPressTimer = setTimeout(() => {
+              longPressTimer = null;
+              lastLongPressTime = performance.now();
+              lastLongPressIdx = idx;
+              triggerHaptic(18);
+              toggleFlag(idx);
+            }, 260);
+          }
+        }, { passive: true });
+
+        containerEl.addEventListener('touchmove', e => {
+          const t = e.touches && e.touches[0];
+          if (t && Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY) > 8) {
+            lastTouchDragTime = performance.now();
+            cancelLongPressTimer();
+          }
         }, { passive: true });
 
         containerEl.addEventListener('touchend', cancelLongPressTimer, { passive: true });
-        containerEl.addEventListener('touchmove', cancelLongPressTimer, { passive: true });
         containerEl.addEventListener('touchcancel', cancelLongPressTimer, { passive: true });
       }
 
@@ -5513,7 +6463,7 @@
 
       function restorePlayingFace() {
         if (state.status === 'idle' || state.status === 'playing') {
-          el.faceBtn.textContent = '🙂';
+          el.faceEmoji.textContent = '🙂';
         }
       }
 
@@ -5535,24 +6485,19 @@
         suppressDualClick = false;
       });
 
-      // 六边形模式：悬停数字格高亮 6 邻域蜂窝范围
+      // 六边形模式：悬停数字格高亮 6 邻域蜂窝范围（若已有点击锁定格则不覆盖）
       el.hexBoardSvg.addEventListener('mouseover', e => {
-        clearNeighborHighlight();
+        if (state.lockedRangeIdx >= 0) return;
+        clearNeighborHighlight(false);
         if (state.modeId !== 'hex' || !state.generated) return;
         const poly = e.target.closest('.hex-poly');
         if (!poly) return;
-        const idx = Number(poly.dataset.idx);
-        if (!state.revealed[idx] || state.counts[idx] === 0) return;
-
-        cellNodes[idx]?.classList.add('neighbor-center');
-        const nbs = state.neighbors[idx];
-        for (let k = 0; k < nbs.length; k++) {
-          const nb = nbs[k];
-          if (!state.revealed[nb]) cellNodes[nb]?.classList.add('neighbor-highlight');
-        }
+        applyRangeHighlight(Number(poly.dataset.idx), false);
       });
 
-      el.hexBoardSvg.addEventListener('mouseleave', clearNeighborHighlight);
+      el.hexBoardSvg.addEventListener('mouseleave', () => {
+        if (state.lockedRangeIdx < 0) clearNeighborHighlight(false);
+      });
 
       // 六边形专属控制条（形状、斜线线索、环形卷绕）
       el.hexShapeGroup.addEventListener('click', e => {
@@ -5585,51 +6530,19 @@
         resetGame();
       });
 
-      // 优化模式 & 变体模式：悬停数字格高亮对应探测范围（3×3 / 2格十字 / 四向视线）
+      // 优化 / 变体 / 地狱模式：悬停数字格高亮对应探测范围（若已点击锁定范围则保留锁定态）
       el.boardGrid.addEventListener('mouseover', e => {
-        clearNeighborHighlight();
-        if ((state.modeId !== 'optimized' && state.modeId !== 'variants14') || !state.generated) return;
+        if (state.lockedRangeIdx >= 0) return;
+        clearNeighborHighlight(false);
+        if (!state.generated) return;
         const cell = e.target.closest('.cell');
         if (!cell) return;
-        const idx = Number(cell.dataset.idx);
-        if (!state.revealed[idx]) return;
-        const isVar = state.modeId === 'variants14';
-        if (!isVar && state.counts[idx] === 0) return;
-        if (isVar && state.clueTexts[idx] === '') return;
-
-        cellNodes[idx].classList.add('neighbor-center');
-        const scope = isVar ? getVariantDef(state.variantCode).clueScope : 'moore';
-
-        if (scope === 'cross') {
-          getCrossNeighbors(idx, state.rows, state.cols).forEach(nb => {
-            if (!state.revealed[nb]) cellNodes[nb].classList.add('neighbor-highlight');
-          });
-        } else if (scope === 'eyesight') {
-          const r = (idx / state.cols) | 0;
-          const c = idx % state.cols;
-          const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-          for (let d = 0; d < 4; d++) {
-            let nr = r + dirs[d][0], nc = c + dirs[d][1];
-            while (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols) {
-              const nb = nr * state.cols + nc;
-              cellNodes[nb].classList.add('neighbor-highlight');
-              if (state.flagged[nb] || state.shieldedMines[nb]) break;
-              nr += dirs[d][0];
-              nc += dirs[d][1];
-            }
-          }
-        } else {
-          const nbs = state.neighbors[idx];
-          for (let k = 0; k < nbs.length; k++) {
-            const nb = nbs[k];
-            if (!state.revealed[nb]) {
-              cellNodes[nb].classList.add('neighbor-highlight');
-            }
-          }
-        }
+        applyRangeHighlight(Number(cell.dataset.idx), false);
       });
 
-      el.boardGrid.addEventListener('mouseleave', clearNeighborHighlight);
+      el.boardGrid.addEventListener('mouseleave', () => {
+        if (state.lockedRangeIdx < 0) clearNeighborHighlight(false);
+      });
 
       // 难度切换（仅点开「自定义」面板时不提前改写当前局的 state.difficulty，防止正在进行的标准局丢失最佳纪录）
       el.difficultyGroup.addEventListener('click', e => {
@@ -5693,13 +6606,129 @@
 
       el.btnInputMode.addEventListener('click', () => {
         state.inputAction = state.inputAction === 'reveal' ? 'flag' : 'reveal';
-        if (state.inputAction === 'flag') {
-          el.btnInputMode.textContent = '🚩 点按：插旗';
-          el.btnInputMode.classList.add('warn-on');
+        syncMobileThumbDock();
+      });
+
+      el.btnHellFlare.addEventListener('click', triggerHellFlare);
+      el.btnClearRange.addEventListener('click', () => clearNeighborHighlight(true));
+      el.btnCenterBoard.addEventListener('click', () => {
+        el.boardViewport.scrollTo({ left: 0, behavior: 'smooth' });
+      });
+
+      el.btnQuickBigZoom.addEventListener('click', () => {
+        if (state.manualCellSize && state.manualCellSize >= 46) {
+          state.manualCellSize = null;
         } else {
-          el.btnInputMode.textContent = '⛏️ 点按：翻开';
-          el.btnInputMode.classList.remove('warn-on');
+          state.manualCellSize = 48;
         }
+        refreshZoom();
+      });
+
+      function stepZoomAllModes(delta) {
+        if (state.modeId === 'dungeon') {
+          if (typeof dgStepZoom === 'function') dgStepZoom(delta);
+          return;
+        }
+        const cur = state.modeId === 'hex' ? Math.round(computeAutoHexRadius() / 0.7) : computeAutoCellSize();
+        state.manualCellSize = Math.max(20, Math.min(68, cur + delta));
+        refreshZoom();
+      }
+
+      // 原生双指捏合缩放（支持方形/变体/六边形/地狱/地牢全部棋盘视口）
+      function bindPinchZoom(viewportEl, getSizeFn, setSizeFn) {
+        let pinchStartDist = 0;
+        let pinchStartSize = 34;
+        let pinchActive = false;
+
+        viewportEl.addEventListener('touchstart', e => {
+          if (e.touches && e.touches.length === 2) {
+            cancelLongPressTimer();
+            if (typeof cancelDgLongPress === 'function') cancelDgLongPress();
+            const [t1, t2] = [e.touches[0], e.touches[1]];
+            pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+            pinchStartSize = getSizeFn();
+            pinchActive = true;
+          }
+        }, { passive: true });
+
+        viewportEl.addEventListener('touchmove', e => {
+          if (!pinchActive || !e.touches || e.touches.length !== 2 || pinchStartDist < 10) return;
+          e.preventDefault();
+          const [t1, t2] = [e.touches[0], e.touches[1]];
+          const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+          const scale = dist / pinchStartDist;
+          const nextSize = Math.max(20, Math.min(68, Math.round(pinchStartSize * scale)));
+          if (Math.abs(nextSize - getSizeFn()) >= 2) {
+            const oldW = viewportEl.scrollWidth || 1;
+            const oldH = viewportEl.scrollHeight || 1;
+            const ratioX = (viewportEl.scrollLeft + viewportEl.clientWidth / 2) / oldW;
+            const ratioY = (viewportEl.scrollTop + viewportEl.clientHeight / 2) / oldH;
+            setSizeFn(nextSize);
+            requestAnimationFrame(() => {
+              viewportEl.scrollLeft = Math.max(0, ratioX * viewportEl.scrollWidth - viewportEl.clientWidth / 2);
+              viewportEl.scrollTop = Math.max(0, ratioY * viewportEl.scrollHeight - viewportEl.clientHeight / 2);
+            });
+          }
+          lastTouchDragTime = performance.now();
+          if (typeof dgLastTouchDragTime === 'number') dgLastTouchDragTime = performance.now();
+        }, { passive: false });
+
+        const endPinch = e => {
+          if (!e.touches || e.touches.length < 2) {
+            if (pinchActive) {
+              lastTouchDragTime = performance.now();
+              if (typeof dgLastTouchDragTime === 'number') dgLastTouchDragTime = performance.now();
+            }
+            pinchActive = false;
+          }
+        };
+        viewportEl.addEventListener('touchend', endPinch, { passive: true });
+        viewportEl.addEventListener('touchcancel', endPinch, { passive: true });
+      }
+
+      bindPinchZoom(
+        el.boardViewport,
+        () => (state.modeId === 'hex' ? Math.round(computeAutoHexRadius() / 0.7) : computeAutoCellSize()),
+        nextSize => { state.manualCellSize = nextSize; refreshZoom(); }
+      );
+
+      // 移动端底部吸顶拇指操作栏事件
+      el.dockRevealBtn.addEventListener('click', () => {
+        if (state.modeId === 'dungeon') {
+          dg.inputAction = 'explore';
+          dgUpdateHUD();
+        } else {
+          state.inputAction = 'reveal';
+          syncMobileThumbDock();
+        }
+      });
+
+      el.dockFlagBtn.addEventListener('click', () => {
+        if (state.modeId === 'dungeon') {
+          dg.inputAction = 'mark';
+          dgUpdateHUD();
+        } else {
+          state.inputAction = 'flag';
+          syncMobileThumbDock();
+        }
+      });
+
+      el.dockZoomOutBtn.addEventListener('click', () => stepZoomAllModes(-6));
+      el.dockZoomInBtn.addEventListener('click', () => stepZoomAllModes(6));
+
+      el.dockAuxBtn.addEventListener('click', () => {
+        if (state.modeId === 'hell') {
+          triggerHellFlare();
+        } else if (state.modeId === 'dungeon') {
+          dgEl.btnItemRadar.click();
+        } else {
+          requestLogicHint();
+        }
+      });
+
+      el.dockRestartBtn.addEventListener('click', () => {
+        if (state.modeId === 'dungeon') restartDungeonRun();
+        else resetGame();
       });
 
       el.btnHint.addEventListener('click', requestLogicHint);
@@ -5730,17 +6759,8 @@
         }
       }
 
-      el.btnZoomOut.addEventListener('click', () => {
-        const cur = state.modeId === 'hex' ? Math.round(computeAutoHexRadius() / 0.7) : computeAutoCellSize();
-        state.manualCellSize = Math.max(18, cur - 4);
-        refreshZoom();
-      });
-
-      el.btnZoomIn.addEventListener('click', () => {
-        const cur = state.modeId === 'hex' ? Math.round(computeAutoHexRadius() / 0.7) : computeAutoCellSize();
-        state.manualCellSize = Math.min(48, cur + 4);
-        refreshZoom();
-      });
+      el.btnZoomOut.addEventListener('click', () => stepZoomAllModes(-6));
+      el.btnZoomIn.addEventListener('click', () => stepZoomAllModes(6));
 
       el.btnZoomReset.addEventListener('click', () => {
         state.manualCellSize = null;
@@ -5754,7 +6774,7 @@
         if (!state.manualCellSize) refreshZoom();
       });
 
-      // 快捷键：R 重开，H 逻辑提示（仅在可玩模式下生效，忽略修饰键与输入框）
+      // 快捷键：R 重开，H 逻辑提示，F 地狱瞬间照明（仅在可玩模式下生效，忽略修饰键与输入框）
       window.addEventListener('keydown', e => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.target;
@@ -5768,6 +6788,7 @@
           return;
         }
         if (e.key === 'r' || e.key === 'R') resetGame();
+        else if ((e.key === 'f' || e.key === 'F') && state.modeId === 'hell') triggerHellFlare();
         else if ((e.key === 'h' || e.key === 'H') && (state.modeId === 'optimized' || state.modeId === 'variants14' || state.modeId === 'hex')) requestLogicHint();
       });
 
@@ -5797,6 +6818,9 @@
         diffGroup: document.getElementById('dgDifficultyGroup'),
         btnInputMode: document.getElementById('btnDgInputMode'),
         btnSound: document.getElementById('btnDgSound'),
+        btnZoomOut: document.getElementById('btnDgZoomOut'),
+        btnZoomReset: document.getElementById('btnDgZoomReset'),
+        btnZoomIn: document.getElementById('btnDgZoomIn'),
         btnRestart: document.getElementById('btnDgRestart'),
         bestChip: document.getElementById('dgBestChip'),
 
@@ -5861,6 +6885,7 @@
         items: { radar: 1, xray: 1, slay: 0, heal: 1 },
         armedItem: null,
         inputAction: 'explore', // explore | mark
+        manualCellSize: null,
 
         // 本层盘面
         status: 'idle', // idle | playing | floor_clear | dead
@@ -5938,9 +6963,24 @@
       }
 
       function dgComputeCellSize() {
-        const availW = Math.max(250, dgEl.viewport.clientWidth - 36);
+        if (dg.manualCellSize) return dg.manualCellSize;
+        const availW = Math.max(250, dgEl.viewport.clientWidth - 32);
         const fit = Math.floor((availW - 3 * (dg.cols - 1)) / dg.cols);
-        return Math.max(26, Math.min(40, fit));
+        const minSize = window.innerWidth <= 680 ? 34 : 28;
+        return Math.max(minSize, Math.min(42, fit));
+      }
+
+      function dgApplyZoom() {
+        const size = dgComputeCellSize();
+        dgEl.grid.style.setProperty('--cell-size', `${size}px`);
+        dgEl.grid.style.gridTemplateColumns = `repeat(${dg.cols}, ${size}px)`;
+        if (dgEl.btnZoomReset) dgEl.btnZoomReset.textContent = dg.manualCellSize ? `${size}px` : '自适应';
+      }
+
+      function dgStepZoom(delta) {
+        const cur = dgComputeCellSize();
+        dg.manualCellSize = Math.max(24, Math.min(68, cur + delta));
+        dgApplyZoom();
       }
 
       function dgClearHoverHighlights() {
@@ -6014,9 +7054,10 @@
           .join('');
         dgEl.relicStrip.innerHTML = baseChip + relicChips;
 
-        // 音效按钮与主模式保持同步
+        // 音效按钮与移动端底部拇指栏保持同步
         dgEl.btnSound.textContent = state.soundEnabled ? '🔊 音效' : '🔇 静音';
         dgEl.btnSound.classList.toggle('toggle-on', state.soundEnabled);
+        syncMobileThumbDock();
       }
 
       function dgRenderCell(idx, rippleMs = -1) {
@@ -6350,6 +7391,27 @@
         dgCheckFloorClear();
       }
 
+      function dgApplyRangeHighlight(idx) {
+        dgClearHoverHighlights();
+        if (!dg.generated || !dg.revealed[idx]) return;
+        const danger = dgLivingDanger(idx);
+        dg.nodes[idx]?.classList.add('neighbor-center');
+        let exposedSum = 0, markSum = 0, unknownCells = 0;
+        dg.neighbors[idx].forEach(nb => {
+          if (dg.exposed[nb] && !dg.slain[nb]) {
+            exposedSum += dg.monsterLv[nb];
+            dg.nodes[nb]?.classList.add('neighbor-highlight');
+          } else if (!dg.revealed[nb]) {
+            dg.nodes[nb]?.classList.add('neighbor-highlight');
+            if (dg.markLv[nb] > 0) markSum += dg.markLv[nb];
+            else unknownCells++;
+          }
+        });
+        const rem = danger - exposedSum - markSum;
+        dgEl.hoverCalc.textContent =
+          `🧮 周围活怪总危险：${danger} ｜ 已露怪(${exposedSum}) + 标记(${markSum}) = ${exposedSum + markSum} → 剩余未知危险：${rem}（未标格 ${unknownCells}）`;
+      }
+
       function dgHandleSafeChord(idx) {
         if (!dg.revealed[idx] || dg.status !== 'playing') return;
         const danger = dgLivingDanger(idx);
@@ -6364,7 +7426,11 @@
             else targets.push(nb);
           }
         }
-        if (targets.length === 0 || explained !== danger) return;
+        if (targets.length === 0 || explained !== danger) {
+          // 移动端/点按查看：无法和弦时直接高亮 3×3 范围并更新免心算差值条！
+          dgApplyRangeHighlight(idx);
+          return;
+        }
 
         for (let i = 0; i < targets.length; i++) {
           if (dg.status !== 'playing') return;
@@ -6610,6 +7676,9 @@
       let dgLongPressTimer = null;
       let dgLastLongPressTime = -Infinity;
       let dgLastLongPressIdx = -1;
+      let dgTouchStartX = 0;
+      let dgTouchStartY = 0;
+      let dgLastTouchDragTime = -Infinity;
 
       function cancelDgLongPress() {
         if (dgLongPressTimer) { clearTimeout(dgLongPressTimer); dgLongPressTimer = null; }
@@ -6637,13 +7706,7 @@
 
           dgEl.btnInputMode.addEventListener('click', () => {
             dg.inputAction = dg.inputAction === 'explore' ? 'mark' : 'explore';
-            if (dg.inputAction === 'mark') {
-              dgEl.btnInputMode.textContent = '🚩 点按：标记怪级';
-              dgEl.btnInputMode.classList.add('warn-on');
-            } else {
-              dgEl.btnInputMode.textContent = '⚔️ 点按：探索/斩杀';
-              dgEl.btnInputMode.classList.remove('warn-on');
-            }
+            dgUpdateHUD();
           });
 
           dgEl.btnSound.addEventListener('click', () => {
@@ -6654,6 +7717,10 @@
           });
 
           dgEl.btnRestart.addEventListener('click', restartDungeonRun);
+          dgEl.btnZoomOut.addEventListener('click', () => dgStepZoom(-6));
+          dgEl.btnZoomIn.addEventListener('click', () => dgStepZoom(6));
+          dgEl.btnZoomReset.addEventListener('click', () => { dg.manualCellSize = null; dgApplyZoom(); });
+          bindPinchZoom(dgEl.viewport, dgComputeCellSize, nextSize => { dg.manualCellSize = nextSize; dgApplyZoom(); });
 
           dgEl.btnCancelItem.addEventListener('click', () => {
             dg.armedItem = null;
@@ -6721,10 +7788,11 @@
           });
 
           dgEl.grid.addEventListener('click', e => {
+            const now = performance.now();
+            if (now - dgLastTouchDragTime < 350) return;
             const cell = e.target.closest('.cell');
             if (!cell) return;
             const idx = Number(cell.dataset.idx);
-            const now = performance.now();
             if (idx === dgLastLongPressIdx && now - dgLastLongPressTime < 550) {
               dgLastLongPressTime = -Infinity;
               dgLastLongPressIdx = -1;
@@ -6744,44 +7812,36 @@
           dgEl.grid.addEventListener('touchstart', e => {
             cancelDgLongPress();
             if (e.touches && e.touches.length > 1) return;
+            const t = e.touches && e.touches[0];
+            if (t) { dgTouchStartX = t.clientX; dgTouchStartY = t.clientY; }
             const cell = e.target.closest('.cell');
             if (!cell) return;
             const idx = Number(cell.dataset.idx);
-            dgLongPressTimer = setTimeout(() => {
-              dgLongPressTimer = null;
-              dgLastLongPressTime = performance.now();
-              dgLastLongPressIdx = idx;
-              dgCycleMark(idx);
-            }, 380);
+            if (!dg.revealed[idx] && !dg.exposed[idx]) {
+              dgLongPressTimer = setTimeout(() => {
+                dgLongPressTimer = null;
+                dgLastLongPressTime = performance.now();
+                dgLastLongPressIdx = idx;
+                triggerHaptic(18);
+                dgCycleMark(idx);
+              }, 260);
+            }
+          }, { passive: true });
+          dgEl.grid.addEventListener('touchmove', e => {
+            const t = e.touches && e.touches[0];
+            if (t && Math.hypot(t.clientX - dgTouchStartX, t.clientY - dgTouchStartY) > 8) {
+              dgLastTouchDragTime = performance.now();
+              cancelDgLongPress();
+            }
           }, { passive: true });
           dgEl.grid.addEventListener('touchend', cancelDgLongPress, { passive: true });
-          dgEl.grid.addEventListener('touchmove', cancelDgLongPress, { passive: true });
           dgEl.grid.addEventListener('touchcancel', cancelDgLongPress, { passive: true });
 
           // 悬停自动计算「总危险 - 已标/已露怪 = 剩余未知危险」
           dgEl.grid.addEventListener('mouseover', e => {
-            dgClearHoverHighlights();
-            if (!dg.generated) return;
             const cell = e.target.closest('.cell');
             if (!cell) return;
-            const idx = Number(cell.dataset.idx);
-            if (!dg.revealed[idx]) return;
-            const danger = dgLivingDanger(idx);
-            dg.nodes[idx]?.classList.add('neighbor-center');
-            let exposedSum = 0, markSum = 0, unknownCells = 0;
-            dg.neighbors[idx].forEach(nb => {
-              if (dg.exposed[nb] && !dg.slain[nb]) {
-                exposedSum += dg.monsterLv[nb];
-                dg.nodes[nb]?.classList.add('neighbor-highlight');
-              } else if (!dg.revealed[nb]) {
-                dg.nodes[nb]?.classList.add('neighbor-highlight');
-                if (dg.markLv[nb] > 0) markSum += dg.markLv[nb];
-                else unknownCells++;
-              }
-            });
-            const rem = danger - exposedSum - markSum;
-            dgEl.hoverCalc.textContent =
-              `🧮 周围活怪总危险：${danger} ｜ 已露怪(${exposedSum}) + 标记(${markSum}) = ${exposedSum + markSum} → 剩余未知危险：${rem}（未标格 ${unknownCells}）`;
+            dgApplyRangeHighlight(Number(cell.dataset.idx));
           });
 
           dgEl.grid.addEventListener('mouseleave', () => {
