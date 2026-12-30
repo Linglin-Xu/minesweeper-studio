@@ -702,6 +702,16 @@
       box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8);
     }
 
+    .cell.hell-fading {
+      animation: hellFadeWarn 700ms ease-in-out infinite alternate;
+      border-color: rgba(251, 146, 60, 0.55) !important;
+    }
+
+    @keyframes hellFadeWarn {
+      from { opacity: 1; }
+      to { opacity: 0.42; }
+    }
+
     .cell.hell-flare {
       box-shadow: inset 0 0 0 1.5px rgba(253, 186, 116, 0.8), 0 0 10px rgba(249, 115, 22, 0.35) !important;
     }
@@ -1094,6 +1104,88 @@
 
     .cell.dg-radar-scan {
       box-shadow: inset 0 0 0 2px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.55) !important;
+    }
+
+    .cell.dg-slain-tile {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(52, 211, 153, 0.22);
+    }
+
+    .cell.dg-slain-tile::after {
+      content: '✦';
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      font-size: 8px;
+      color: rgba(52, 211, 153, 0.45);
+      pointer-events: none;
+    }
+
+    /* ⛶ 专注全屏模式（Zen Mode）与悬浮极窄迷你 HUD */
+    .zen-mini-hud {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 55;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 6px 10px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    body.zen-mode .zen-mini-hud {
+      display: flex;
+    }
+
+    body.zen-mode .topbar,
+    body.zen-mode .control-bar,
+    body.zen-mode .custom-panel,
+    body.zen-mode .opt-strip,
+    body.zen-mode .hud-row,
+    body.zen-mode .info-footer,
+    body.zen-mode .variant-groups,
+    body.zen-mode .dg-stats-grid {
+      display: none !important;
+    }
+
+    body.zen-mode .app-shell {
+      padding-top: 8px;
+      gap: 8px;
+    }
+
+    body.zen-mode .game-card {
+      padding: 8px;
+      gap: 8px;
+    }
+
+    body.zen-mode .board-viewport {
+      max-height: 76vh;
+      min-height: 56vh;
+    }
+
+    .zen-stat-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .confirm-arm {
+      background: rgba(244, 63, 94, 0.22) !important;
+      border-color: #f43f5e !important;
+      color: #fecdd3 !important;
     }
 
     /* 十四种扫雷变体专属选择器与规则卡 */
@@ -1887,6 +1979,14 @@
       .mobile-thumb-dock {
         display: flex;
       }
+      .board-viewport {
+        max-height: 60vh;
+        min-height: 240px;
+      }
+      body.zen-mode .board-viewport {
+        max-height: 74vh;
+        min-height: 60vh;
+      }
     }
 
     @media (max-width: 680px) {
@@ -1931,6 +2031,18 @@
       <nav class="mode-slots" id="modeSlotsNav" aria-label="游戏模式槽位"></nav>
     </header>
 
+    <!-- ⛶ 专注全屏悬浮迷你 HUD（仅专注模式显示） -->
+    <div class="zen-mini-hud" id="zenMiniHud" role="region" aria-label="专注模式迷你状态栏">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="zenMiniStats">
+        <span class="zen-stat-pill" id="zenStatA">💣 010</span>
+        <span class="zen-stat-pill" id="zenStatB">⏱ 000s</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="action-btn" id="btnZenRestart" style="padding:4px 9px;">🙂 重开</button>
+        <button class="action-btn primary" id="btnExitZen" style="padding:4px 10px;">✕ 退出专注</button>
+      </div>
+    </div>
+
     <!-- 可玩模式主视图 -->
     <main id="playableContainer" class="workspace-grid">
       <!-- 难度与快捷工具栏 -->
@@ -1959,6 +2071,12 @@
           </button>
           <button class="action-btn assist-only toggle-on" id="btnSound" title="切换波纹音效">
             🔊 音效
+          </button>
+          <button class="action-btn toggle-on" id="btnHaptic" title="切换移动端轻震反馈">
+            📳 震动
+          </button>
+          <button class="action-btn" id="btnZenMode" title="进入专注全屏模式，把 80%+ 屏幕留给棋盘（快捷键 Esc 退出）">
+            ⛶ 专注
           </button>
 
           <!-- 棋盘缩放 -->
@@ -2105,7 +2223,10 @@
         <!-- 逻辑教练 / 结果提示横幅 -->
         <div class="coach-banner" id="coachBanner">
           <span id="coachText">提示信息</span>
-          <button class="action-btn" id="btnDismissCoach">知道了</button>
+          <div style="display:inline-flex;gap:6px;align-items:center;flex-shrink:0;">
+            <button class="action-btn primary" id="btnReplaySame" style="display:none;" title="使用本局完全相同的雷区布局重新挑战一次">🔁 重玩本局</button>
+            <button class="action-btn" id="btnDismissCoach">知道了</button>
+          </div>
         </div>
 
         <!-- 棋盘视口 -->
@@ -2140,6 +2261,7 @@
         <div class="control-group">
           <button class="action-btn" id="btnDgInputMode" title="切换主点击动作（探索/砍怪 或 标记怪物等级）">⚔️ 点按：探索/斩杀</button>
           <button class="action-btn toggle-on" id="btnDgSound" title="切换音效">🔊 音效</button>
+          <button class="action-btn" id="btnDgZenMode" title="进入专注全屏模式">⛶ 专注</button>
           <div class="pill-group" aria-label="地牢格子缩放">
             <button class="pill-btn" id="btnDgZoomOut" title="缩小格子">－</button>
             <button class="pill-btn" id="btnDgZoomReset" title="自适应大小">自适应</button>
@@ -4227,6 +4349,107 @@
           }
         }
 
+        // [L] 谎言线索：数字 0 代表真实周围必恰有 1 颗雷；数字等于邻格数时真实必为 邻格数-1
+        if (code === 'L') {
+          for (let i = 0; i < total; i++) {
+            if (!revealed[i]) continue;
+            const nbs = neighbors[i];
+            let m = 0;
+            const un = [];
+            for (let k = 0; k < nbs.length; k++) {
+              const nb = nbs[k];
+              if (marks[nb]) m++;
+              else if (!revealed[nb]) un.push(nb);
+            }
+            if (un.length === 0) continue;
+            if (counts[i] === 0) {
+              // 真实周围必恰为 1 雷
+              if (m === 1) {
+                return { safe: un, mines: [], reasonCells: [i], rule: '谎言推理（[L]）：高亮数字「0」必然撒谎，真实周围恰有 1 颗雷且已标出，故其余绿色格必安全！' };
+              }
+              if (m === 0 && un.length === 1) {
+                return { safe: [], mines: un, reasonCells: [i], rule: '谎言推理（[L]）：高亮数字「0」必然撒谎，真实周围恰有 1 颗雷，唯一未开格（红色）必为雷！' };
+              }
+            }
+          }
+        }
+
+        // [W] 连续雷墙：counts[i] 为各段连续雷长度总和（即真实总雷数），可直接做基础总量推理
+        if (code === 'W') {
+          for (let i = 0; i < total; i++) {
+            if (!revealed[i] || counts[i] === 0) continue;
+            const nbs = neighbors[i];
+            let m = 0;
+            const un = [];
+            for (let k = 0; k < nbs.length; k++) {
+              const nb = nbs[k];
+              if (marks[nb]) m++;
+              else if (!revealed[nb]) un.push(nb);
+            }
+            if (un.length === 0) continue;
+            const need = counts[i] - m;
+            if (need === 0) {
+              return { safe: un, mines: [], reasonCells: [i], rule: `连续雷墙推理（[W]）：高亮线索总雷数（${counts[i]}）已全部标齐，其余绿色格必安全！` };
+            }
+            if (need === un.length) {
+              return { safe: [], mines: un, reasonCells: [i], rule: `连续雷墙推理（[W]）：高亮线索欠缺雷数恰等于剩余未开格数，红色格必全为雷！` };
+            }
+          }
+        }
+
+        // [P] 分段计数：若分段数 >= 1 且当前尚无标雷、周围只剩 1 格未开 -> 该格必为雷
+        if (code === 'P') {
+          for (let i = 0; i < total; i++) {
+            if (!revealed[i] || counts[i] === 0) continue;
+            const nbs = neighbors[i];
+            let m = 0;
+            const un = [];
+            for (let k = 0; k < nbs.length; k++) {
+              const nb = nbs[k];
+              if (marks[nb]) m++;
+              else if (!revealed[nb]) un.push(nb);
+            }
+            if (m === 0 && un.length === 1 && counts[i] >= 1) {
+              return { safe: [], mines: un, reasonCells: [i], rule: '分段计数推理（[P]）：高亮数字周围至少存在 1 段地雷，且仅剩 1 个未开格，该红色格必为雷！' };
+            }
+          }
+        }
+
+        // [E] 四向视野：数字 1 -> 四向紧邻未开格必全为雷；四向可见已翻安全格总数已达数字 -> 各方向端点未开格必为雷
+        if (code === 'E') {
+          const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+          for (let i = 0; i < total; i++) {
+            if (!revealed[i]) continue;
+            const r = (i / cols) | 0, c = i % cols;
+            if (counts[i] === 1) {
+              const adjUn = getOrthoNeighbors(i, rows, cols).filter(nb => !revealed[nb] && !marks[nb]);
+              if (adjUn.length > 0) {
+                return { safe: [], mines: adjUn, reasonCells: [i], rule: '四向视野推理（[E]）：高亮数字「1」只能看见自身，其四向紧邻的红色格必全为雷！' };
+              }
+            } else {
+              let visibleRev = 1;
+              const blockers = [];
+              for (let d = 0; d < 4; d++) {
+                let nr = r + dirs[d][0], nc = c + dirs[d][1];
+                while (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                  const nb = nr * cols + nc;
+                  if (revealed[nb]) {
+                    visibleRev++;
+                  } else {
+                    if (!marks[nb]) blockers.push(nb);
+                    break;
+                  }
+                  nr += dirs[d][0];
+                  nc += dirs[d][1];
+                }
+              }
+              if (visibleRev === counts[i] && blockers.length > 0) {
+                return { safe: [], mines: blockers, reasonCells: [i], rule: `四向视野推理（[E]）：高亮数字「${counts[i]}」四向已揭开安全格恰达视野上限，视线尽头的红色格必全为雷！` };
+              }
+            }
+          }
+        }
+
         return null;
       }
 
@@ -4349,12 +4572,15 @@
        * ========================================================================= */
       const STORAGE_KEY = 'minesweeper_studio_records_v1';
       const VARIANT_CLEAR_KEY = 'minesweeper_studio_variants_cleared_v1';
+      const AUTOSAVE_KEY = 'minesweeper_studio_autosave_v1';
+      const DG_AUTOSAVE_KEY = 'minesweeper_studio_dg_autosave_v1';
 
       const state = {
         modeId: 'optimized',
         variantCode: 'Q',
         hexShape: 'island',      // island | rect
         hexTorus: false,
+        hexTorusPref: false,     // 记住用户矩形蜂窝下的环形卷绕偏好
         hexLineClues: false,
         hexTopology: null,
         difficulty: 'beginner',
@@ -4390,8 +4616,11 @@
         shieldedMines: null,
         hitMineIdx: -1,
 
-        // 计时与统计
+        // 计时与统计（单调时间戳 + 后台自动暂停）
         elapsedSec: 0,
+        timerAccumMs: 0,
+        timerRunStart: 0,
+        hiddenPausedAt: 0,
         timerHandle: null,
         clicks: 0,
         bvValue: null,
@@ -4404,6 +4633,10 @@
         shieldStartedActive: true,
         shieldsLeft: 1,
         soundEnabled: true,
+        hapticEnabled: true,
+        zenMode: false,
+        restartConfirmUntil: 0,
+        restartConfirmTimer: null,
         manualCellSize: null,
         hintHighlight: null
       };
@@ -4485,6 +4718,14 @@
         btnHint: document.getElementById('btnHint'),
         btnShield: document.getElementById('btnShield'),
         btnSound: document.getElementById('btnSound'),
+        btnHaptic: document.getElementById('btnHaptic'),
+        btnZenMode: document.getElementById('btnZenMode'),
+        zenMiniHud: document.getElementById('zenMiniHud'),
+        zenStatA: document.getElementById('zenStatA'),
+        zenStatB: document.getElementById('zenStatB'),
+        btnZenRestart: document.getElementById('btnZenRestart'),
+        btnExitZen: document.getElementById('btnExitZen'),
+        btnReplaySame: document.getElementById('btnReplaySame'),
         btnZoomOut: document.getElementById('btnZoomOut'),
         btnZoomReset: document.getElementById('btnZoomReset'),
         btnZoomIn: document.getElementById('btnZoomIn'),
@@ -4696,6 +4937,8 @@
       function switchMode(modeId) {
         const mode = MODE_REGISTRY.find(m => m.id === modeId);
         if (!mode) return;
+        clearRestartConfirm();
+        if (typeof dgClearRestartConfirm === 'function') dgClearRestartConfirm();
         state.modeId = modeId;
 
         document.body.classList.remove('mode-classic', 'mode-optimized', 'mode-variants', 'mode-hex', 'mode-dungeon', 'mode-hell');
@@ -4726,6 +4969,7 @@
           el.dungeonContainer.classList.remove('hidden-view');
           if (typeof initOrShowDungeon === 'function') initOrShowDungeon(mode);
           syncMobileThumbDock();
+          syncZenMiniHud();
           return;
         }
 
@@ -4822,13 +5066,277 @@
         return val > 999 ? String(val) : String(val).padStart(3, '0');
       }
 
-      function showCoach(text, variant = '') {
+      function showCoach(text, variant = '', showReplay = false) {
         el.coachText.textContent = text;
         el.coachBanner.className = 'coach-banner show' + (variant ? ` ${variant}` : '');
+        if (el.btnReplaySame) {
+          el.btnReplaySame.style.display = showReplay ? '' : 'none';
+        }
       }
 
       function hideCoach() {
         el.coachBanner.className = 'coach-banner';
+        if (el.btnReplaySame) el.btnReplaySame.style.display = 'none';
+      }
+
+      function setZenMode(enabled) {
+        state.zenMode = Boolean(enabled);
+        document.body.classList.toggle('zen-mode', state.zenMode);
+        if (el.btnZenMode) el.btnZenMode.classList.toggle('toggle-on', state.zenMode);
+        if (typeof dgEl !== 'undefined' && dgEl.btnZenMode) {
+          dgEl.btnZenMode.classList.toggle('toggle-on', state.zenMode);
+        }
+        syncZenMiniHud();
+        updatePanHint();
+      }
+
+      function syncZenMiniHud() {
+        if (!el.zenStatA || !el.zenStatB) return;
+        if (state.modeId === 'dungeon' && typeof dg !== 'undefined' && dg.initialized) {
+          el.zenStatA.textContent = `🏰 F${dg.floor} · ⚔️Lv.${dg.heroLv} · ❤️${dg.hp}/${dg.maxHp}`;
+          el.zenStatB.textContent = `👾 ${dgCountLivingMonsters()} · 💰${dg.gold}G`;
+          el.btnZenRestart.textContent = '🔄 重开';
+        } else {
+          el.zenStatA.textContent = `💣 ${el.mineCounter.textContent}`;
+          el.zenStatB.textContent = state.modeId === 'hell'
+            ? `⏱ ${el.timerDisplay.textContent}s · 🔥${Math.ceil(state.hellDoomLeft)}s`
+            : `⏱ ${el.timerDisplay.textContent}s`;
+          el.btnZenRestart.textContent = `${el.faceEmoji ? el.faceEmoji.textContent : '🙂'} 重开`;
+        }
+      }
+
+      function clearRestartConfirm() {
+        state.restartConfirmUntil = 0;
+        if (state.restartConfirmTimer) {
+          clearTimeout(state.restartConfirmTimer);
+          state.restartConfirmTimer = null;
+        }
+        const label = el.faceBtn?.querySelector('.face-restart-label');
+        if (label) label.textContent = '↻ 重新开始';
+        el.faceBtn?.classList.remove('confirm-arm');
+        el.dockRestartBtn?.classList.remove('confirm-arm');
+        if (el.dockRestartBtn) el.dockRestartBtn.textContent = '↻ 重开';
+        el.btnZenRestart?.classList.remove('confirm-arm');
+        syncZenMiniHud();
+      }
+
+      // 进行中超过 10 秒的对局需 2.2 秒内二次点击确认重开，防止手滑清掉十几分钟进度
+      function requestGuardedRestart(forceImmediate = false) {
+        const needsGuard = !forceImmediate && state.status === 'playing' && state.generated && state.elapsedSec >= 10;
+        const now = performance.now();
+        if (needsGuard && now > state.restartConfirmUntil) {
+          state.restartConfirmUntil = now + 2200;
+          const label = el.faceBtn?.querySelector('.face-restart-label');
+          if (label) label.textContent = '再点确认!';
+          el.faceBtn?.classList.add('confirm-arm');
+          el.dockRestartBtn?.classList.add('confirm-arm');
+          if (el.dockRestartBtn) el.dockRestartBtn.textContent = '确认?';
+          el.btnZenRestart?.classList.add('confirm-arm');
+          if (el.btnZenRestart) el.btnZenRestart.textContent = '再点确认';
+          triggerHaptic(22);
+          if (state.restartConfirmTimer) clearTimeout(state.restartConfirmTimer);
+          state.restartConfirmTimer = setTimeout(clearRestartConfirm, 2250);
+          return;
+        }
+        clearRestartConfirm();
+        clearMainAutosave();
+        resetGame();
+      }
+
+      // 🔁 同图重玩（保留本局雷区布局与盲盒/双雷配置，清空进度从 0s 再战一次）
+      function replaySameBoard() {
+        if (!state.generated || !state.minesArr) return;
+        stopTimer();
+        clearHintHighlight();
+        clearNeighborHighlight(true);
+        hideCoach();
+
+        const total = getCellTotal();
+        state.status = 'playing';
+        state.revealed = new Uint8Array(total);
+        state.flagged = new Uint8Array(total);
+        state.questioned = new Uint8Array(total);
+        state.shieldedMines = new Uint8Array(total);
+        state.flagWeight = new Uint8Array(total);
+        state.revealedAt = new Float64Array(total);
+        state.hitMineIdx = -1;
+        state.elapsedSec = 0;
+        state.timerAccumMs = 0;
+        state.clicks = 0;
+        state.shieldStartedActive = state.modeId === 'hell' ? false : state.shieldEnabled;
+        state.shieldsLeft = (state.modeId !== 'hell' && state.shieldEnabled) ? 1 : 0;
+        if (state.modeId === 'hell') {
+          state.hellDoomLeft = state.hellDoomMax;
+          state.hellFlareUntil = 0;
+          state.hellFlareCooldownUntil = 0;
+        }
+
+        for (let i = 0; i < total; i++) renderCell(i);
+        if (state.modeId === 'hex') updateHexLineClues();
+        if (state.modeId === 'variants14' && state.variantCode === 'B') updateBalanceGuides();
+        startTimer();
+        if (state.modeId === 'hell') startHellLoop();
+        updateHUD();
+        saveMainAutosave();
+        showCoach('🔁 已重置为同一张雷盘！你可以从任意安全位置重新挑战本局。');
+      }
+
+      function saveMainAutosave() {
+        if (!state.generated || state.status !== 'playing') return;
+        if (!['classic', 'optimized', 'variants14', 'hex', 'hell'].includes(state.modeId)) return;
+        try {
+          const now = performance.now();
+          const revAgeMs = state.modeId === 'hell' && state.revealedAt
+            ? Array.from(state.revealedAt, t => (t > 0 ? Math.max(0, Math.round(now - t)) : -1))
+            : null;
+          const payload = {
+            v: 1,
+            savedAt: Date.now(),
+            modeId: state.modeId,
+            variantCode: state.variantCode,
+            hexShape: state.hexShape,
+            hexTorus: state.hexTorus,
+            hexLineClues: state.hexLineClues,
+            difficulty: state.difficulty,
+            rows: state.rows,
+            cols: state.cols,
+            totalMines: state.totalMines,
+            requestedMines: state.requestedMines,
+            minesArr: Array.from(state.minesArr),
+            mineWeight: state.mineWeight ? Array.from(state.mineWeight) : null,
+            corruptClue: state.corruptClue ? Array.from(state.corruptClue) : null,
+            flagWeight: state.flagWeight ? Array.from(state.flagWeight) : null,
+            revAgeMs,
+            counts: Array.from(state.counts),
+            clueTexts: state.clueTexts,
+            rowTargets: state.rowTargets,
+            colTargets: state.colTargets,
+            revealed: Array.from(state.revealed),
+            flagged: Array.from(state.flagged),
+            questioned: Array.from(state.questioned),
+            shieldedMines: Array.from(state.shieldedMines),
+            elapsedSec: state.elapsedSec,
+            timerAccumMs: state.timerAccumMs + (state.timerRunStart ? (now - state.timerRunStart) : 0),
+            clicks: state.clicks,
+            bvValue: state.bvValue,
+            verifiedNoGuess: state.verifiedNoGuess,
+            solvedRatio: state.solvedRatio,
+            shieldEnabled: state.shieldEnabled,
+            shieldStartedActive: state.shieldStartedActive,
+            shieldsLeft: state.shieldsLeft,
+            hellDoubleCount: state.hellDoubleCount,
+            hellTotalWeight: state.hellTotalWeight,
+            hellDoomLeft: state.hellDoomLeft,
+            hellDoomMax: state.hellDoomMax
+          };
+          localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(payload));
+        } catch {}
+      }
+
+      function clearMainAutosave() {
+        try { localStorage.removeItem(AUTOSAVE_KEY); } catch {}
+      }
+
+      function tryRestoreMainAutosave() {
+        try {
+          const data = parseSafePlainObject(localStorage.getItem(AUTOSAVE_KEY));
+          if (!data || data.v !== 1 || !Array.isArray(data.minesArr) || !Array.isArray(data.revealed)) return false;
+          if (!['classic', 'optimized', 'variants14', 'hex', 'hell'].includes(data.modeId)) return false;
+
+          // 先切换模式与难度外壳
+          state.variantCode = data.variantCode || 'Q';
+          state.hexShape = data.hexShape || 'island';
+          state.hexTorus = Boolean(data.hexTorus);
+          state.hexTorusPref = state.hexTorus;
+          state.hexLineClues = Boolean(data.hexLineClues);
+          state.difficulty = data.difficulty || 'beginner';
+          state.rows = data.rows || 9;
+          state.cols = data.cols || 9;
+          state.requestedMines = data.requestedMines || data.totalMines || 10;
+          state.shieldEnabled = Boolean(data.shieldEnabled);
+
+          switchMode(data.modeId);
+          // 若保存的是自定义或非默认难度，强制回填精确尺寸
+          state.difficulty = data.difficulty || 'beginner';
+          el.difficultyGroup.querySelectorAll('.pill-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.diff === state.difficulty);
+          });
+          if (data.modeId === 'hex') {
+            el.hexShapeGroup.querySelectorAll('.pill-btn').forEach(b => {
+              b.classList.toggle('active', b.dataset.hexShape === state.hexShape);
+            });
+            syncDifficultyLabelsAndBoardSize();
+            buildHexBoardSVG();
+          } else {
+            state.rows = data.rows;
+            state.cols = data.cols;
+            state.requestedMines = data.requestedMines || data.totalMines;
+            state.totalMines = data.totalMines;
+            applyCellSize();
+            buildBoardDOM();
+          }
+
+          const total = getCellTotal();
+          if (data.minesArr.length !== total) return false;
+
+          state.generated = true;
+          state.status = 'playing';
+          state.minesArr = Uint8Array.from(data.minesArr);
+          state.mineWeight = data.mineWeight ? Uint8Array.from(data.mineWeight) : new Uint8Array(total);
+          state.corruptClue = data.corruptClue ? Uint8Array.from(data.corruptClue) : new Uint8Array(total);
+          state.flagWeight = data.flagWeight ? Uint8Array.from(data.flagWeight) : new Uint8Array(total);
+          state.counts = Uint8Array.from(data.counts);
+          state.clueTexts = Array.isArray(data.clueTexts) ? data.clueTexts : new Array(total).fill('');
+          state.rowTargets = data.rowTargets || null;
+          state.colTargets = data.colTargets || null;
+          state.neighbors = data.modeId === 'hex' ? state.hexTopology.neighbors : buildNeighborTable(state.rows, state.cols);
+          state.revealed = Uint8Array.from(data.revealed);
+          state.flagged = Uint8Array.from(data.flagged);
+          state.questioned = Uint8Array.from(data.questioned);
+          state.shieldedMines = Uint8Array.from(data.shieldedMines);
+          state.totalMines = data.totalMines;
+          state.elapsedSec = Number.isFinite(data.elapsedSec) ? data.elapsedSec : 0;
+          state.timerAccumMs = Number.isFinite(data.timerAccumMs) ? data.timerAccumMs : (state.elapsedSec * 1000);
+          state.clicks = data.clicks || 0;
+          state.bvValue = data.bvValue ?? null;
+          state.verifiedNoGuess = Boolean(data.verifiedNoGuess);
+          state.solvedRatio = data.solvedRatio || 0;
+          state.shieldStartedActive = Boolean(data.shieldStartedActive);
+          state.shieldsLeft = data.shieldsLeft || 0;
+          state.hellDoubleCount = data.hellDoubleCount || 0;
+          state.hellTotalWeight = data.hellTotalWeight || state.totalMines;
+          state.hellDoomLeft = data.hellDoomLeft || state.hellDoomMax;
+          state.hellDoomMax = data.hellDoomMax || 18;
+
+          const now = performance.now();
+          state.revealedAt = new Float64Array(total);
+          if (data.modeId === 'hell' && Array.isArray(data.revAgeMs)) {
+            for (let i = 0; i < total; i++) {
+              state.revealedAt[i] = data.revAgeMs[i] >= 0 ? Math.max(1, now - data.revAgeMs[i]) : 0;
+            }
+          }
+
+          el.btnShield.textContent = state.shieldEnabled ? '🛡️ 护盾：开' : '🛡️ 护盾：关';
+          el.btnShield.classList.toggle('toggle-on', state.shieldEnabled);
+
+          for (let i = 0; i < total; i++) renderCell(i);
+          for (let i = 0; i < total; i++) {
+            if (state.revealed[i] && !state.minesArr[i]) {
+              cellNodes[i]?.classList.toggle('can-chord', isCellActionableForChord(i));
+            }
+          }
+          if (data.modeId === 'hex') updateHexLineClues();
+          if (data.modeId === 'variants14' && state.variantCode === 'B') updateBalanceGuides();
+
+          startTimer();
+          if (data.modeId === 'hell') startHellLoop();
+          updateHUD();
+          showCoach('💾 已自动恢复你上次未完成的对局进度（点击笑脸重开可开新局）！');
+          return true;
+        } catch {
+          clearMainAutosave();
+          return false;
+        }
       }
 
       function clearHintHighlight(dismissInfoBanner = false) {
@@ -5082,7 +5590,7 @@
               if (state.revealed[i] && !state.minesArr[i]) revSafe++;
             }
             const progressRatio = state.status === 'won' ? 1 : (revSafe / safeTotal);
-            const eff = Math.min(100, Math.round(((state.bvValue * progressRatio) / state.clicks) * 100));
+            const eff = Math.round(((state.bvValue * progressRatio) / state.clicks) * 100);
             el.effChip.textContent = `⚡ 效率：${eff}%`;
           } else {
             el.effChip.textContent = '⚡ 效率：--';
@@ -5108,10 +5616,11 @@
         }
 
         syncMobileThumbDock();
+        syncZenMiniHud();
       }
 
       /* =========================================================================
-       * 5.5 🔥 地狱扫雷（机制驱动高难）专用逻辑：迷雾、盲盒、双雷核、熔断震颤
+       * 5.5 🔥 地狱扫雷（机制驱动高难）专用逻辑：迷雾、3秒渐隐预警、盲盒、双雷核、熔断震颤
        * ========================================================================= */
       function isHellCellFogged(idx) {
         if (state.modeId !== 'hell' || !state.generated || state.status !== 'playing') return false;
@@ -5120,6 +5629,16 @@
         if (now < state.hellFlareUntil) return false;
         const preset = getHellPreset(state.difficulty);
         return state.revealedAt[idx] === 0 || (now - state.revealedAt[idx]) >= preset.fogSec * 1000;
+      }
+
+      function isHellCellFading(idx) {
+        if (state.modeId !== 'hell' || !state.generated || state.status !== 'playing') return false;
+        if (!state.revealed[idx] || state.minesArr[idx] || state.counts[idx] === 0 || state.corruptClue[idx]) return false;
+        const now = performance.now();
+        if (now < state.hellFlareUntil || state.revealedAt[idx] === 0) return false;
+        const preset = getHellPreset(state.difficulty);
+        const remMs = preset.fogSec * 1000 - (now - state.revealedAt[idx]);
+        return remMs > 0 && remMs <= 3000;
       }
 
       function generateHellBoard(startIdx) {
@@ -5219,9 +5738,11 @@
           const node = cellNodes[i];
           if (!node) continue;
           const shouldFog = isHellCellFogged(i);
+          const shouldFade = !shouldFog && isHellCellFading(i);
           const hasFog = node.classList.contains('hell-fog');
+          const hasFade = node.classList.contains('hell-fading');
           const hasFlare = node.classList.contains('hell-flare');
-          if (shouldFog !== hasFog || flaring !== hasFlare) {
+          if (shouldFog !== hasFog || shouldFade !== hasFade || flaring !== hasFlare) {
             renderCell(i);
           }
         }
@@ -5286,26 +5807,71 @@
       }
 
       /* =========================================================================
-       * 6. 棋盘初始化、交互与核心游戏循环
+       * 6. 棋盘初始化、高精度单调计时、后台暂停与核心游戏循环
        * ========================================================================= */
       function startTimer() {
         stopTimer();
+        state.timerRunStart = performance.now();
         state.timerHandle = setInterval(() => {
-          state.elapsedSec++;
-          el.timerDisplay.textContent = formatDigits(state.elapsedSec);
-        }, 1000);
+          if (document.hidden || state.status !== 'playing') return;
+          const totalMs = state.timerAccumMs + (performance.now() - state.timerRunStart);
+          const sec = Math.floor(totalMs / 1000);
+          if (sec !== state.elapsedSec) {
+            state.elapsedSec = sec;
+            el.timerDisplay.textContent = formatDigits(state.elapsedSec);
+            syncZenMiniHud();
+          }
+        }, 250);
       }
 
       function stopTimer() {
         if (state.timerHandle) {
+          if (state.timerRunStart > 0) {
+            state.timerAccumMs += Math.max(0, performance.now() - state.timerRunStart);
+            state.timerRunStart = 0;
+          }
           clearInterval(state.timerHandle);
           state.timerHandle = null;
         }
         stopHellLoop();
       }
 
+      // 切后台/锁屏自动暂停计时与地狱迷雾时钟，回前台无缝续接
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.modeId === 'dungeon' && typeof saveDgAutosave === 'function') {
+          saveDgAutosave();
+        }
+        if (state.status !== 'playing' || !state.generated) return;
+        const now = performance.now();
+        if (document.hidden) {
+          state.hiddenPausedAt = now;
+          if (state.timerRunStart > 0) {
+            state.timerAccumMs += Math.max(0, now - state.timerRunStart);
+            state.timerRunStart = 0;
+          }
+          stopHellLoop();
+          saveMainAutosave();
+        } else if (state.hiddenPausedAt > 0) {
+          const pausedDelta = Math.max(0, now - state.hiddenPausedAt);
+          state.hiddenPausedAt = 0;
+          state.timerRunStart = now;
+          // 顺延地狱模式揭开时间戳与照明冷却，保证后台期间不会白白掉迷雾/震颤
+          if (state.modeId === 'hell') {
+            if (state.revealedAt) {
+              for (let i = 0; i < state.revealedAt.length; i++) {
+                if (state.revealedAt[i] > 0) state.revealedAt[i] += pausedDelta;
+              }
+            }
+            if (state.hellFlareUntil > 0) state.hellFlareUntil += pausedDelta;
+            if (state.hellFlareCooldownUntil > 0) state.hellFlareCooldownUntil += pausedDelta;
+            startHellLoop();
+          }
+        }
+      });
+
       function resetGame() {
         stopTimer();
+        clearRestartConfirm();
         clearHintHighlight();
         clearNeighborHighlight(true);
         hideCoach();
@@ -5333,6 +5899,9 @@
         state.shieldedMines = new Uint8Array(total);
         state.hitMineIdx = -1;
         state.elapsedSec = 0;
+        state.timerAccumMs = 0;
+        state.timerRunStart = 0;
+        state.hiddenPausedAt = 0;
         state.clicks = 0;
         state.bvValue = null;
         state.verifiedNoGuess = false;
@@ -5703,6 +6272,8 @@
             const txt = isVar ? state.clueTexts[idx] : (c > 0 ? String(c) : '');
             if (isHell && performance.now() < state.hellFlareUntil && c > 0 && !state.corruptClue[idx]) {
               node.classList.add('hell-flare');
+            } else if (isHell && isHellCellFading(idx)) {
+              node.classList.add('hell-fading');
             }
             if (txt !== '') {
               const colorNum = Math.min(12, Math.max(1, c));
@@ -5911,9 +6482,11 @@
             renderCell(startIdx);
             refreshChordCursorAround(startIdx);
             SoundFX.shield();
+            triggerHaptic(28);
             showCoach('🛡️ 排雷护盾生效！已自动拦截本次误触并封锁该地雷（本局剩余护盾 0 次）。', 'is-shield');
             updateHUD();
             checkVictory();
+            saveMainAutosave();
             return;
           }
           triggerDefeat(startIdx);
@@ -5992,6 +6565,7 @@
         SoundFX.reveal(newlyRevealed);
         updateHUD();
         checkVictory();
+        saveMainAutosave();
       }
 
       function handleRevealedNumberClick(idx) {
@@ -6085,6 +6659,7 @@
           if (revealedTotal > 0) SoundFX.reveal(revealedTotal);
           updateHUD();
           checkVictory();
+          saveMainAutosave();
           return;
         }
 
@@ -6103,12 +6678,15 @@
             refreshChordCursorAround(target);
           }
           SoundFX.flag(true);
+          triggerHaptic(14);
           updateHUD();
+          saveMainAutosave();
         }
       }
 
-      function triggerHaptic(ms = 16) {
-        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      function triggerHaptic(pattern = 16) {
+        if (!state.hapticEnabled) return;
+        try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {}
       }
 
       function toggleFlag(idx) {
@@ -6146,14 +6724,18 @@
         if (state.generated) refreshChordCursorAround(idx);
         if (keepLock >= 0) applyRangeHighlight(keepLock, true);
         updateHUD();
+        saveMainAutosave();
       }
 
       function triggerDefeat(hitIdx) {
         stopTimer();
+        clearRestartConfirm();
+        clearMainAutosave();
         clearNeighborHighlight(true);
         state.status = 'lost';
         state.hitMineIdx = hitIdx;
         SoundFX.boom();
+        triggerHaptic(45);
 
         const total = getCellTotal();
         const isHell = state.modeId === 'hell';
@@ -6170,7 +6752,7 @@
 
         clearAllChordCursors();
         updateHUD();
-        showCoach('💥 踩到地雷！棋盘已进入复盘视图：红色 ✕ 为误插旗位置，点击顶部笑脸「↻ 重新开始」立即重开。', 'is-defeat');
+        showCoach('💥 踩到地雷！棋盘已进入复盘视图：红色 ✕ 为误插旗位置，可点「🔁 重玩本局」或顶部笑脸开新局。', 'is-defeat', true);
       }
 
       function checkVictory() {
@@ -6183,6 +6765,8 @@
         if (revealedSafe < total - state.totalMines) return;
 
         stopTimer();
+        clearRestartConfirm();
+        clearMainAutosave();
         clearNeighborHighlight(true);
         state.status = 'won';
 
@@ -6210,10 +6794,11 @@
           renderVariantSelector();
         }
         SoundFX.win();
+        triggerHaptic([18, 40, 24]);
         updateHUD();
 
         const bvs = state.elapsedSec > 0 && state.bvValue ? (state.bvValue / state.elapsedSec).toFixed(2) : '--';
-        const eff = state.clicks > 0 && state.bvValue ? Math.min(100, Math.round((state.bvValue / state.clicks) * 100)) : '--';
+        const eff = state.clicks > 0 && state.bvValue ? Math.round((state.bvValue / state.clicks) * 100) : '--';
         let extra = '';
         if (state.modeId === 'optimized' || state.modeId === 'hex') {
           extra = `（3BV=${state.bvValue} · 速度 ${bvs} 3BV/s · 效率 ${eff}%）`;
@@ -6499,14 +7084,14 @@
         if (state.lockedRangeIdx < 0) clearNeighborHighlight(false);
       });
 
-      // 六边形专属控制条（形状、斜线线索、环形卷绕）
+      // 六边形专属控制条（形状、斜线线索、记住环形卷绕偏好）
       el.hexShapeGroup.addEventListener('click', e => {
         const btn = e.target.closest('.pill-btn');
         if (!btn) return;
         state.hexShape = btn.dataset.hexShape;
         el.hexShapeGroup.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        if (state.hexShape !== 'rect') state.hexTorus = false;
+        state.hexTorus = state.hexShape === 'rect' ? state.hexTorusPref : false;
         state.manualCellSize = null;
         syncDifficultyLabelsAndBoardSize();
         resetGame();
@@ -6526,6 +7111,7 @@
       el.btnHexTorus.addEventListener('click', () => {
         if (state.hexShape !== 'rect') return;
         state.hexTorus = !state.hexTorus;
+        state.hexTorusPref = state.hexTorus;
         syncDifficultyLabelsAndBoardSize();
         resetGame();
       });
@@ -6598,7 +7184,20 @@
       });
 
       // 工具按钮
-      el.faceBtn.addEventListener('click', resetGame);
+      el.faceBtn.addEventListener('click', () => requestGuardedRestart(false));
+      el.btnReplaySame.addEventListener('click', replaySameBoard);
+      el.btnZenMode.addEventListener('click', () => setZenMode(!state.zenMode));
+      el.btnExitZen.addEventListener('click', () => setZenMode(false));
+      el.btnZenRestart.addEventListener('click', () => {
+        if (state.modeId === 'dungeon') dgRequestGuardedRestart(false);
+        else requestGuardedRestart(false);
+      });
+      el.btnHaptic.addEventListener('click', () => {
+        state.hapticEnabled = !state.hapticEnabled;
+        el.btnHaptic.textContent = state.hapticEnabled ? '📳 震动' : '📳 关震';
+        el.btnHaptic.classList.toggle('toggle-on', state.hapticEnabled);
+        if (state.hapticEnabled) triggerHaptic(16);
+      });
       el.btnDismissCoach.addEventListener('click', () => {
         clearHintHighlight();
         hideCoach();
@@ -6634,10 +7233,11 @@
         refreshZoom();
       }
 
-      // 原生双指捏合缩放（支持方形/变体/六边形/地狱/地牢全部棋盘视口）
-      function bindPinchZoom(viewportEl, getSizeFn, setSizeFn) {
+      // 原生双指捏合缩放（捏合过程中用 GPU transform: scale() 60fps 零重绘预览，抬手时一次性高清提交！）
+      function bindPinchZoom(viewportEl, getSizeFn, setSizeFn, getPreviewTargetFn) {
         let pinchStartDist = 0;
         let pinchStartSize = 34;
+        let pinchPendingSize = 34;
         let pinchActive = false;
 
         viewportEl.addEventListener('touchstart', e => {
@@ -6647,6 +7247,7 @@
             const [t1, t2] = [e.touches[0], e.touches[1]];
             pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
             pinchStartSize = getSizeFn();
+            pinchPendingSize = pinchStartSize;
             pinchActive = true;
           }
         }, { passive: true });
@@ -6657,17 +7258,12 @@
           const [t1, t2] = [e.touches[0], e.touches[1]];
           const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
           const scale = dist / pinchStartDist;
-          const nextSize = Math.max(20, Math.min(68, Math.round(pinchStartSize * scale)));
-          if (Math.abs(nextSize - getSizeFn()) >= 2) {
-            const oldW = viewportEl.scrollWidth || 1;
-            const oldH = viewportEl.scrollHeight || 1;
-            const ratioX = (viewportEl.scrollLeft + viewportEl.clientWidth / 2) / oldW;
-            const ratioY = (viewportEl.scrollTop + viewportEl.clientHeight / 2) / oldH;
-            setSizeFn(nextSize);
-            requestAnimationFrame(() => {
-              viewportEl.scrollLeft = Math.max(0, ratioX * viewportEl.scrollWidth - viewportEl.clientWidth / 2);
-              viewportEl.scrollTop = Math.max(0, ratioY * viewportEl.scrollHeight - viewportEl.clientHeight / 2);
-            });
+          pinchPendingSize = Math.max(20, Math.min(68, Math.round(pinchStartSize * scale)));
+          const previewRatio = pinchPendingSize / Math.max(1, pinchStartSize);
+          const targetEl = getPreviewTargetFn ? getPreviewTargetFn() : viewportEl.firstElementChild;
+          if (targetEl) {
+            targetEl.style.transformOrigin = 'top left';
+            targetEl.style.transform = `scale(${previewRatio.toFixed(3)})`;
           }
           lastTouchDragTime = performance.now();
           if (typeof dgLastTouchDragTime === 'number') dgLastTouchDragTime = performance.now();
@@ -6676,6 +7272,22 @@
         const endPinch = e => {
           if (!e.touches || e.touches.length < 2) {
             if (pinchActive) {
+              const targetEl = getPreviewTargetFn ? getPreviewTargetFn() : viewportEl.firstElementChild;
+              if (targetEl) {
+                targetEl.style.removeProperty('transform');
+                targetEl.style.removeProperty('transform-origin');
+              }
+              if (pinchPendingSize !== getSizeFn()) {
+                const oldW = viewportEl.scrollWidth || 1;
+                const oldH = viewportEl.scrollHeight || 1;
+                const ratioX = (viewportEl.scrollLeft + viewportEl.clientWidth / 2) / oldW;
+                const ratioY = (viewportEl.scrollTop + viewportEl.clientHeight / 2) / oldH;
+                setSizeFn(pinchPendingSize);
+                requestAnimationFrame(() => {
+                  viewportEl.scrollLeft = Math.max(0, ratioX * viewportEl.scrollWidth - viewportEl.clientWidth / 2);
+                  viewportEl.scrollTop = Math.max(0, ratioY * viewportEl.scrollHeight - viewportEl.clientHeight / 2);
+                });
+              }
               lastTouchDragTime = performance.now();
               if (typeof dgLastTouchDragTime === 'number') dgLastTouchDragTime = performance.now();
             }
@@ -6689,7 +7301,8 @@
       bindPinchZoom(
         el.boardViewport,
         () => (state.modeId === 'hex' ? Math.round(computeAutoHexRadius() / 0.7) : computeAutoCellSize()),
-        nextSize => { state.manualCellSize = nextSize; refreshZoom(); }
+        nextSize => { state.manualCellSize = nextSize; refreshZoom(); },
+        () => (state.modeId === 'hex' ? el.hexBoardWrap : el.boardGuidesWrap)
       );
 
       // 移动端底部吸顶拇指操作栏事件
@@ -6727,8 +7340,8 @@
       });
 
       el.dockRestartBtn.addEventListener('click', () => {
-        if (state.modeId === 'dungeon') restartDungeonRun();
-        else resetGame();
+        if (state.modeId === 'dungeon') dgRequestGuardedRestart(false);
+        else requestGuardedRestart(false);
       });
 
       el.btnHint.addEventListener('click', requestLogicHint);
@@ -6774,8 +7387,12 @@
         if (!state.manualCellSize) refreshZoom();
       });
 
-      // 快捷键：R 重开，H 逻辑提示，F 地狱瞬间照明（仅在可玩模式下生效，忽略修饰键与输入框）
+      // 快捷键：Esc 退出专注，R 重开，H 逻辑提示，F 地狱瞬间照明（仅在可玩模式下生效，忽略修饰键与输入框）
       window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && state.zenMode) {
+          setZenMode(false);
+          return;
+        }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.target;
         if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
@@ -6783,11 +7400,11 @@
         if (!activeMode || activeMode.status !== 'ready') return;
         if (state.modeId === 'dungeon') {
           if (e.key === 'r' || e.key === 'R') {
-            if (typeof restartDungeonRun === 'function') restartDungeonRun();
+            if (typeof dgRequestGuardedRestart === 'function') dgRequestGuardedRestart(true);
           }
           return;
         }
-        if (e.key === 'r' || e.key === 'R') resetGame();
+        if (e.key === 'r' || e.key === 'R') requestGuardedRestart(true);
         else if ((e.key === 'f' || e.key === 'F') && state.modeId === 'hell') triggerHellFlare();
         else if ((e.key === 'h' || e.key === 'H') && (state.modeId === 'optimized' || state.modeId === 'variants14' || state.modeId === 'hex')) requestLogicHint();
       });
@@ -6818,6 +7435,7 @@
         diffGroup: document.getElementById('dgDifficultyGroup'),
         btnInputMode: document.getElementById('btnDgInputMode'),
         btnSound: document.getElementById('btnDgSound'),
+        btnZenMode: document.getElementById('btnDgZenMode'),
         btnZoomOut: document.getElementById('btnDgZoomOut'),
         btnZoomReset: document.getElementById('btnDgZoomReset'),
         btnZoomIn: document.getElementById('btnDgZoomIn'),
@@ -6886,6 +7504,8 @@
         armedItem: null,
         inputAction: 'explore', // explore | mark
         manualCellSize: null,
+        restartConfirmUntil: 0,
+        restartConfirmTimer: null,
 
         // 本层盘面
         status: 'idle', // idle | playing | floor_clear | dead
@@ -6923,6 +7543,162 @@
         const map = loadDgBest();
         const v = map[diff];
         return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+      }
+
+      function dgClearRestartConfirm() {
+        dg.restartConfirmUntil = 0;
+        if (dg.restartConfirmTimer) {
+          clearTimeout(dg.restartConfirmTimer);
+          dg.restartConfirmTimer = null;
+        }
+        if (dgEl.btnRestart) {
+          dgEl.btnRestart.textContent = '🔄 重新挑战';
+          dgEl.btnRestart.classList.remove('confirm-arm');
+        }
+        if (state.modeId === 'dungeon') {
+          el.dockRestartBtn?.classList.remove('confirm-arm');
+          if (el.dockRestartBtn) el.dockRestartBtn.textContent = '↻ 重开';
+          el.btnZenRestart?.classList.remove('confirm-arm');
+          syncZenMiniHud();
+        }
+      }
+
+      function dgRequestGuardedRestart(forceImmediate = false) {
+        const needsGuard = !forceImmediate && dg.status === 'playing' && dg.generated && (dg.floor >= 2 || dg.exp > 0);
+        const now = performance.now();
+        if (needsGuard && now > dg.restartConfirmUntil) {
+          dg.restartConfirmUntil = now + 2200;
+          if (dgEl.btnRestart) {
+            dgEl.btnRestart.textContent = '⚠️ 再点确认重开';
+            dgEl.btnRestart.classList.add('confirm-arm');
+          }
+          el.dockRestartBtn?.classList.add('confirm-arm');
+          if (el.dockRestartBtn) el.dockRestartBtn.textContent = '确认?';
+          el.btnZenRestart?.classList.add('confirm-arm');
+          if (el.btnZenRestart) el.btnZenRestart.textContent = '再点确认';
+          triggerHaptic(22);
+          if (dg.restartConfirmTimer) clearTimeout(dg.restartConfirmTimer);
+          dg.restartConfirmTimer = setTimeout(dgClearRestartConfirm, 2250);
+          return;
+        }
+        dgClearRestartConfirm();
+        clearDgAutosave();
+        restartDungeonRun();
+      }
+
+      function saveDgAutosave() {
+        if (!dg.initialized) return;
+        if (!dg.generated && dg.floor <= 1) return;
+        if (dg.status !== 'playing' && dg.status !== 'floor_clear' && !(dg.status === 'idle' && dg.floor >= 2)) return;
+        try {
+          const payload = {
+            v: 1,
+            savedAt: Date.now(),
+            diff: dg.diff,
+            rows: dg.rows,
+            cols: dg.cols,
+            floor: dg.floor,
+            generated: Boolean(dg.generated),
+            minMonsterLv: dg.minMonsterLv || 1,
+            maxMonsterLv: dg.maxMonsterLv || 3,
+            heroLv: dg.heroLv,
+            exp: dg.exp,
+            hp: dg.hp,
+            maxHp: dg.maxHp,
+            gold: dg.gold,
+            armor: dg.armor,
+            bonusExp: dg.bonusExp,
+            vampKills: dg.vampKills,
+            vampStacks: dg.vampStacks,
+            greedStacks: dg.greedStacks,
+            relicNames: dg.relicNames.slice(),
+            items: { ...dg.items },
+            status: dg.status,
+            monsterLv: dg.generated ? Array.from(dg.monsterLv) : [],
+            slain: dg.generated ? Array.from(dg.slain) : [],
+            exposed: dg.generated ? Array.from(dg.exposed) : [],
+            loot: dg.generated ? Array.from(dg.loot) : [],
+            revealed: dg.generated ? Array.from(dg.revealed) : [],
+            markLv: dg.generated ? Array.from(dg.markLv) : []
+          };
+          localStorage.setItem(DG_AUTOSAVE_KEY, JSON.stringify(payload));
+        } catch {}
+      }
+
+      function clearDgAutosave() {
+        try { localStorage.removeItem(DG_AUTOSAVE_KEY); } catch {}
+      }
+
+      function tryRestoreDgAutosave() {
+        try {
+          const data = parseSafePlainObject(localStorage.getItem(DG_AUTOSAVE_KEY));
+          if (!data || data.v !== 1 || !DG_DIFFS[data.diff]) return false;
+          const isGenerated = data.generated !== false;
+          const total = data.rows * data.cols;
+          if (!total) return false;
+          if (isGenerated && (!Array.isArray(data.monsterLv) || data.monsterLv.length !== total)) return false;
+
+          dg.diff = data.diff;
+          dg.rows = data.rows;
+          dg.cols = data.cols;
+          dg.floor = data.floor || 1;
+          dg.minMonsterLv = data.minMonsterLv || 1;
+          dg.maxMonsterLv = data.maxMonsterLv || 3;
+          dg.heroLv = data.heroLv || 1;
+          dg.exp = data.exp || 0;
+          dg.hp = data.hp || 1;
+          dg.maxHp = data.maxHp || 6;
+          dg.gold = data.gold || 0;
+          dg.armor = data.armor || 0;
+          dg.bonusExp = data.bonusExp || 0;
+          dg.vampKills = data.vampKills || 0;
+          dg.vampStacks = data.vampStacks || 0;
+          dg.greedStacks = data.greedStacks || 0;
+          dg.relicNames = Array.isArray(data.relicNames) ? data.relicNames.slice() : [];
+          dg.items = {
+            radar: data.items?.radar ?? 1,
+            xray: data.items?.xray ?? 1,
+            slay: data.items?.slay ?? 0,
+            heal: data.items?.heal ?? 1
+          };
+          dg.armedItem = null;
+
+          dgEl.diffGroup.querySelectorAll('.pill-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.dgDiff === dg.diff);
+          });
+
+          if (!isGenerated) {
+            dgStartFloor();
+            dgShowBanner(`💾 已自动恢复地牢第 ${dg.floor} 层入口进度（Lv.${dg.heroLv} · ${dg.hp}/${dg.maxHp} HP · ${dg.gold}G），点击任意格开始本层探索！`);
+            return true;
+          }
+
+          dg.status = data.status === 'floor_clear' ? 'floor_clear' : 'playing';
+          dg.generated = true;
+          dg.neighbors = buildNeighborTable(dg.rows, dg.cols);
+          dg.monsterLv = Uint8Array.from(data.monsterLv);
+          dg.slain = Uint8Array.from(data.slain);
+          dg.exposed = Uint8Array.from(data.exposed);
+          dg.loot = Uint8Array.from(data.loot);
+          dg.revealed = Uint8Array.from(data.revealed);
+          dg.markLv = Uint8Array.from(data.markLv);
+
+          dgEl.rewardPanel.classList.remove('show');
+          dgResetHoverCalc();
+          dgBuildFloorDOM();
+          for (let i = 0; i < total; i++) dgRenderCell(i);
+          dgUpdateHUD();
+          if (dg.status === 'floor_clear') {
+            dgShowFloorRewards();
+            dgShowBanner(`💾 已自动恢复地牢第 ${dg.floor} 层通关存档！请选择 1 项强化进入第 ${dg.floor + 1} 层。`, 'is-victory');
+          } else {
+            dgShowBanner(`💾 已自动恢复地牢第 ${dg.floor} 层冒险进度（Lv.${dg.heroLv} · ${dg.hp}/${dg.maxHp} HP · ${dg.gold}G）！`);
+          }
+          return true;
+        } catch {
+          clearDgAutosave();
+          return false;
+        }
       }
 
       function dgNextExpThreshold(lv) {
@@ -7054,10 +7830,12 @@
           .join('');
         dgEl.relicStrip.innerHTML = baseChip + relicChips;
 
-        // 音效按钮与移动端底部拇指栏保持同步
+        // 音效按钮、专注按钮与移动端底部拇指栏保持同步
         dgEl.btnSound.textContent = state.soundEnabled ? '🔊 音效' : '🔇 静音';
         dgEl.btnSound.classList.toggle('toggle-on', state.soundEnabled);
+        if (dgEl.btnZenMode) dgEl.btnZenMode.classList.toggle('toggle-on', state.zenMode);
         syncMobileThumbDock();
+        syncZenMiniHud();
       }
 
       function dgRenderCell(idx, rippleMs = -1) {
@@ -7080,6 +7858,7 @@
 
         if (dg.revealed[idx]) {
           node.classList.add('revealed');
+          if (dg.slain[idx]) node.classList.add('dg-slain-tile');
           if (rippleMs >= 0) {
             node.classList.add('ripple-in');
             node.style.setProperty('--ripple-delay', `${rippleMs}ms`);
@@ -7308,6 +8087,7 @@
         }
         if (leveled) {
           SoundFX.win();
+          triggerHaptic([18, 40, 24]);
           dgRefreshAllRevealed();
         }
         return leveled;
@@ -7342,13 +8122,17 @@
           if (dg.revealed[nb] || dg.exposed[nb]) dgRenderCell(nb);
         });
 
-        if (!leveled) SoundFX.reveal(Math.min(5, lv + 1));
+        if (!leveled) {
+          SoundFX.reveal(Math.min(5, lv + 1));
+          triggerHaptic(14);
+        }
         const verb = viaScroll ? '🗡️ 斩杀卷轴秒杀' : '⚔️ 斩杀';
         const lvMsg = leveled ? ` 🎉 升级至 Lv.${dg.heroLv}（回血 +1）！` : '';
         dgResetHoverCalc();
         dgShowBanner(`${verb} ${m.icon} ${m.name} Lv.${lv}！获得 +${expGain} EXP、+${goldGain}G${healNote}。${lvMsg}`, leveled ? 'is-victory' : '');
         dgUpdateHUD();
         dgCheckFloorClear();
+        saveDgAutosave();
       }
 
       function dgRevealSafeBFS(startIdx, isFirstOpen = false) {
@@ -7389,6 +8173,7 @@
         }
         dgUpdateHUD();
         dgCheckFloorClear();
+        saveDgAutosave();
       }
 
       function dgApplyRangeHighlight(idx) {
@@ -7466,6 +8251,7 @@
             'is-victory'
           );
           dgUpdateHUD();
+          saveDgAutosave();
           return;
         }
 
@@ -7484,12 +8270,14 @@
             const lv = dg.monsterLv[idx];
             const m = DG_MONSTERS[lv];
             SoundFX.flag(true);
-            dgShowBanner(`👁️ 透视成功：发现 ${m.icon} ${m.name} Lv.${lv}（无伤暴露！${dg.heroLv >= lv ? '可直接点击秒杀' : '建议升级后再战'}）。`);
+            const expNeed = dg.heroLv < lv ? Math.max(1, dgNextExpThreshold(lv - 1) - dg.exp) : 0;
+            dgShowBanner(`👁️ 透视成功：发现 ${m.icon} ${m.name} Lv.${lv}（无伤暴露！${dg.heroLv >= lv ? '可直接点击秒杀' : `还差 ${expNeed} 点经验升至 Lv.${lv} 反杀`}）。`);
           } else {
             dgRevealSafeBFS(idx);
             dgShowBanner('👁️ 透视成功：该格完全安全，已无伤揭开！', 'is-victory');
           }
           dgUpdateHUD();
+          saveDgAutosave();
           return;
         }
 
@@ -7531,7 +8319,8 @@
             dgSlayMonster(idx, false);
           } else {
             const m = DG_MONSTERS[lv];
-            dgShowBanner(`⚠️ ${m.icon} ${m.name} Lv.${lv} 高于当前 Lv.${dg.heroLv}！请先击杀低级怪升级，或使用 🗡️ 斩杀卷轴。`, 'is-shield');
+            const expNeed = Math.max(1, dgNextExpThreshold(lv - 1) - dg.exp);
+            dgShowBanner(`⚠️ ${m.icon} ${m.name} Lv.${lv} 高于当前 Lv.${dg.heroLv}！还差 ${expNeed} 点经验升至 Lv.${lv} 即可无伤反杀（或使用 🗡️ 斩杀卷轴）。`, 'is-shield');
           }
           return;
         }
@@ -7556,12 +8345,15 @@
             dgRenderCell(idx);
             dgRefreshAllRevealed();
             SoundFX.boom();
+            triggerHaptic(35);
             const m = DG_MONSTERS[lv];
             if (dg.hp <= 0) {
               dgTriggerDeath(m, lv);
             } else {
-              dgShowBanner(`💥 遭遇高阶怪 ${m.icon} ${m.name} Lv.${lv}！受到 ${dmg} 点反击伤害（剩余 ${dg.hp}/${dg.maxHp} HP），怪物已暴露在棋盘上。`, 'is-defeat');
+              const expNeed = Math.max(1, dgNextExpThreshold(lv - 1) - dg.exp);
+              dgShowBanner(`💥 遭遇高阶怪 ${m.icon} ${m.name} Lv.${lv}！受到 ${dmg} 点反击伤害（剩余 ${dg.hp}/${dg.maxHp} HP），还差 ${expNeed} 点经验即可升级反杀。`, 'is-defeat');
               dgUpdateHUD();
+              saveDgAutosave();
             }
           }
           return;
@@ -7579,9 +8371,12 @@
         SoundFX.flag(dg.markLv[idx] > 0);
         dgRenderCell(idx);
         dgRefreshAllRevealed();
+        saveDgAutosave();
       }
 
       function dgTriggerDeath(monster, lv) {
+        dgClearRestartConfirm();
+        clearDgAutosave();
         dg.status = 'dead';
         dg.armedItem = null;
         // 复盘暴露本层剩余所有活怪
@@ -7615,10 +8410,12 @@
 
         const isNewBest = saveDgBest(dg.diff, dg.floor);
         SoundFX.win();
+        triggerHaptic([18, 40, 24]);
         dgResetHoverCalc();
         dgUpdateHUD();
         dgShowBanner(`🏆 第 ${dg.floor} 层全部怪物肃清！${isNewBest ? '刷新最高层数纪录！' : ''}请在下方选择 1 项强化进入第 ${dg.floor + 1} 层。`, 'is-victory');
         dgShowFloorRewards();
+        saveDgAutosave();
       }
 
       function dgShowFloorRewards() {
@@ -7666,6 +8463,7 @@
             p.apply();
             dg.floor++;
             dgStartFloor();
+            saveDgAutosave();
           });
           dgEl.rewardCards.appendChild(btn);
         });
@@ -7701,6 +8499,8 @@
             dg.diff = btn.dataset.dgDiff;
             dgEl.diffGroup.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
+            dgClearRestartConfirm();
+            clearDgAutosave();
             restartDungeonRun();
           });
 
@@ -7716,11 +8516,12 @@
             dgUpdateHUD();
           });
 
-          dgEl.btnRestart.addEventListener('click', restartDungeonRun);
+          dgEl.btnZenMode.addEventListener('click', () => setZenMode(!state.zenMode));
+          dgEl.btnRestart.addEventListener('click', () => dgRequestGuardedRestart(false));
           dgEl.btnZoomOut.addEventListener('click', () => dgStepZoom(-6));
           dgEl.btnZoomIn.addEventListener('click', () => dgStepZoom(6));
           dgEl.btnZoomReset.addEventListener('click', () => { dg.manualCellSize = null; dgApplyZoom(); });
-          bindPinchZoom(dgEl.viewport, dgComputeCellSize, nextSize => { dg.manualCellSize = nextSize; dgApplyZoom(); });
+          bindPinchZoom(dgEl.viewport, dgComputeCellSize, nextSize => { dg.manualCellSize = nextSize; dgApplyZoom(); }, () => dgEl.grid);
 
           dgEl.btnCancelItem.addEventListener('click', () => {
             dg.armedItem = null;
@@ -7739,6 +8540,7 @@
                 SoundFX.reveal(3);
                 dgShowBanner(`🧪 饮用生命药水！恢复生命至 ${dg.hp}/${dg.maxHp} HP。`, 'is-victory');
                 dgUpdateHUD();
+                saveDgAutosave();
                 return;
               }
               if (dg.armedItem === type) {
@@ -7769,6 +8571,7 @@
               const names = { heal: '🧪 血瓶', radar: '📡 雷达', xray: '👁️ 透视镜', slay: '🗡️ 斩杀卷轴' };
               dgShowBanner(`🛒 花费 ${cost}G 购买了 ${names[type]} +1！`, 'is-victory');
               dgUpdateHUD();
+              saveDgAutosave();
             });
           });
 
@@ -7857,7 +8660,9 @@
             }
           });
 
-          restartDungeonRun();
+          if (!tryRestoreDgAutosave()) {
+            restartDungeonRun();
+          }
         } else {
           const size = dgComputeCellSize();
           dgEl.grid.style.setProperty('--cell-size', `${size}px`);
@@ -7867,9 +8672,24 @@
       }
 
       /* =========================================================================
-       * 8. 启动应用（默认进入优化扫雷，可一键切经典或查看预留槽位）
+       * 8. 启动应用（优先恢复最近一次未完成的断点存档，否则默认进入优化扫雷）
        * ========================================================================= */
-      switchMode('optimized');
+      (function bootStudio() {
+        let mainSavedAt = 0;
+        let dgSavedAt = 0;
+        try {
+          const ms = parseSafePlainObject(localStorage.getItem(AUTOSAVE_KEY));
+          if (ms && ms.v === 1 && Array.isArray(ms.minesArr)) mainSavedAt = Number(ms.savedAt) || 1;
+          const ds = parseSafePlainObject(localStorage.getItem(DG_AUTOSAVE_KEY));
+          if (ds && ds.v === 1 && DG_DIFFS[ds.diff]) dgSavedAt = Number(ds.savedAt) || 1;
+        } catch {}
+
+        if (dgSavedAt > 0 && dgSavedAt >= mainSavedAt) {
+          switchMode('dungeon');
+        } else if (!tryRestoreMainAutosave()) {
+          switchMode('optimized');
+        }
+      })();
     })();
   </script>
 </body>
