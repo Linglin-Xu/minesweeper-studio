@@ -5311,6 +5311,23 @@
           btn.addEventListener('click', () => {
             if (mode.id === state.modeId) return;
             if (!confirmMainDestructiveAction(`mode:${mode.id}`, btn, mode.name)) return;
+            // 从地牢切回某主模式时：若主模式存档正好匹配该模式则自动无缝续接，否则清旧档防 F5 幽灵复活
+            if (state.modeId === 'dungeon' && mode.id !== 'dungeon') {
+              if (typeof saveDgAutosave === 'function') saveDgAutosave(true);
+              let savedMainMode = '';
+              try {
+                const ms = parseSafePlainObject(localStorage.getItem(AUTOSAVE_KEY));
+                if (ms && ms.v === 1 && typeof ms.modeId === 'string') savedMainMode = ms.modeId;
+              } catch {}
+              if (savedMainMode === mode.id && tryRestoreMainAutosave()) return;
+              clearMainAutosave();
+              switchMode(mode.id, true);
+              return;
+            }
+            // 主模式间切换（离开原主模式）时，仅保留地牢切出存档，其余主模式切换清旧档保持状态对称
+            if (state.modeId !== 'dungeon' && mode.id !== 'dungeon') {
+              clearMainAutosave();
+            }
             switchMode(mode.id, true);
           });
           el.modeSlotsNav.appendChild(btn);
@@ -5324,15 +5341,21 @@
       function switchMode(modeId, forceImmediate = false) {
         const mode = MODE_REGISTRY.find(m => m.id === modeId);
         if (!mode) return;
-        // 切离前立即强刷挂起中的 180ms 节流存档，杜绝切换竞态丢最后一步
+        // 切向地牢或离开地牢前强刷挂起存档；主模式间切换直接清空旧主存档防 F5 幽灵复活
         if (state.modeId === 'dungeon') {
           if (typeof saveDgAutosave === 'function') saveDgAutosave(true);
-        } else if (state.generated && state.status === 'playing') {
-          saveMainAutosave(true);
+        } else if (modeId === 'dungeon') {
+          if (state.generated && state.status === 'playing') saveMainAutosave(true);
+        } else {
+          clearMainAutosave();
         }
         clearSwitchGuard();
         clearRestartConfirm();
         if (typeof dgClearRestartConfirm === 'function') dgClearRestartConfirm();
+        if (typeof dgBannerAutoHideTimer !== 'undefined' && dgBannerAutoHideTimer) {
+          clearTimeout(dgBannerAutoHideTimer);
+          dgBannerAutoHideTimer = null;
+        }
         state.modeId = modeId;
 
         document.body.classList.remove('mode-classic', 'mode-optimized', 'mode-variants', 'mode-hex', 'mode-dungeon', 'mode-hell');
@@ -6385,6 +6408,7 @@
 
       function resetGame() {
         stopTimer();
+        clearSwitchGuard();
         clearRestartConfirm();
         clearHintHighlight();
         clearNeighborHighlight(true);
@@ -7270,6 +7294,7 @@
 
       function triggerDefeat(hitIdx) {
         stopTimer();
+        clearSwitchGuard();
         clearRestartConfirm();
         clearMainAutosave();
         clearNeighborHighlight(true);
@@ -7306,6 +7331,7 @@
         if (revealedSafe < total - state.totalMines) return;
 
         stopTimer();
+        clearSwitchGuard();
         clearRestartConfirm();
         clearMainAutosave();
         clearNeighborHighlight(true);
@@ -7479,6 +7505,7 @@
        * 7. 事件绑定（事件委托，支持双键/中键和弦与同格精确防抖触屏长按）
        * ========================================================================= */
       let longPressTimer = null;
+      let longPressFiredInTouch = false;
       let lastLongPressTime = -Infinity;
       let lastLongPressIdx = -1;
       let touchStartX = 0;
@@ -7569,6 +7596,7 @@
 
         containerEl.addEventListener('touchstart', e => {
           lastTouchInputTime = performance.now();
+          longPressFiredInTouch = false;
           cancelLongPressTimer();
           if (e.touches && e.touches.length > 1) return;
           const t = e.touches && e.touches[0];
@@ -7583,6 +7611,7 @@
           if (!state.revealed[idx] && !state.shieldedMines[idx]) {
             longPressTimer = setTimeout(() => {
               longPressTimer = null;
+              longPressFiredInTouch = true;
               lastLongPressTime = performance.now();
               lastLongPressIdx = idx;
               triggerHaptic(18);
@@ -7599,8 +7628,16 @@
           }
         }, { passive: true });
 
-        containerEl.addEventListener('touchend', cancelLongPressTimer, { passive: true });
-        containerEl.addEventListener('touchcancel', cancelLongPressTimer, { passive: true });
+        const finishTouch = () => {
+          cancelLongPressTimer();
+          // 若本次触摸触发了长按，松手瞬间刷新时间戳，杜绝超长按(>0.91s)抬手后补发 click 误爆格
+          if (longPressFiredInTouch) {
+            lastLongPressTime = performance.now();
+            longPressFiredInTouch = false;
+          }
+        };
+        containerEl.addEventListener('touchend', finishTouch, { passive: true });
+        containerEl.addEventListener('touchcancel', finishTouch, { passive: true });
       }
 
       bindBoardPointerEvents(el.boardGrid, '.cell');
@@ -7763,6 +7800,7 @@
       }
 
       el.btnApplyCustom.addEventListener('click', () => {
+        if (!confirmMainDestructiveAction('customApply', el.btnApplyCustom, '应用自定义并重开')) return;
         const cols = parseClampedInt(el.customCols.value, 14, 6, 40);
         const rows = parseClampedInt(el.customRows.value, 14, 6, 30);
         const maxMines = Math.min(999, Math.max(3, rows * cols - 10));
@@ -7775,11 +7813,13 @@
         el.difficultyGroup.querySelectorAll('.pill-btn').forEach(b => {
           b.classList.toggle('active', b.dataset.diff === 'custom');
         });
+        el.customPanel.classList.remove('show');
         state.rows = rows;
         state.cols = cols;
         state.requestedMines = mines;
         state.totalMines = mines;
         state.manualCellSize = null;
+        clearMainAutosave();
         resetGame();
       });
 
@@ -9231,6 +9271,7 @@
 
       // 地牢扫雷事件绑定（仅绑定一次）
       let dgLongPressTimer = null;
+      let dgLongPressFiredInTouch = false;
       let dgLastLongPressTime = -Infinity;
       let dgLastLongPressIdx = -1;
       let dgTouchStartX = 0;
@@ -9269,7 +9310,11 @@
             if (!btn) return;
             const nextDiff = btn.dataset.dgDiff;
             if (nextDiff === dg.diff) return;
-            const needsGuard = dg.status === 'floor_clear' || dg.floor >= 2 || (dg.status === 'playing' && dg.generated && dg.exp > 0);
+            const needsGuard = dg.status !== 'dead' && (
+              dg.status === 'floor_clear' ||
+              dg.floor >= 2 ||
+              (dg.status === 'playing' && dg.generated && dg.exp > 0)
+            );
             const now = performance.now();
             if (needsGuard && (dgDiffGuardKey !== nextDiff || now > dgDiffGuardUntil)) {
               clearDgDiffGuard();
@@ -9318,6 +9363,10 @@
 
           if (dgEl.btnDismissBanner) {
             dgEl.btnDismissBanner.addEventListener('click', () => {
+              if (dgBannerAutoHideTimer) {
+                clearTimeout(dgBannerAutoHideTimer);
+                dgBannerAutoHideTimer = null;
+              }
               dgEl.banner.classList.remove('show');
             });
           }
@@ -9465,6 +9514,7 @@
 
           dgEl.grid.addEventListener('touchstart', e => {
             lastTouchInputTime = performance.now();
+            dgLongPressFiredInTouch = false;
             cancelDgLongPress();
             if (e.touches && e.touches.length > 1) return;
             const t = e.touches && e.touches[0];
@@ -9475,6 +9525,7 @@
             if (dg.generated && !dg.revealed[idx] && !dg.exposed[idx]) {
               dgLongPressTimer = setTimeout(() => {
                 dgLongPressTimer = null;
+                dgLongPressFiredInTouch = true;
                 dgLastLongPressTime = performance.now();
                 dgLastLongPressIdx = idx;
                 triggerHaptic(18);
@@ -9489,8 +9540,15 @@
               cancelDgLongPress();
             }
           }, { passive: true });
-          dgEl.grid.addEventListener('touchend', cancelDgLongPress, { passive: true });
-          dgEl.grid.addEventListener('touchcancel', cancelDgLongPress, { passive: true });
+          const finishDgTouch = () => {
+            cancelDgLongPress();
+            if (dgLongPressFiredInTouch) {
+              dgLastLongPressTime = performance.now();
+              dgLongPressFiredInTouch = false;
+            }
+          };
+          dgEl.grid.addEventListener('touchend', finishDgTouch, { passive: true });
+          dgEl.grid.addEventListener('touchcancel', finishDgTouch, { passive: true });
 
           // 悬停自动计算「总危险 - 已标/已露怪 = 剩余未知危险」（触屏点按后不被合成 mouseleave 抹掉）
           dgEl.grid.addEventListener('mouseover', e => {
