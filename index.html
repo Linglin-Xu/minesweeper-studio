@@ -2010,8 +2010,8 @@
         min-height: 240px;
       }
       body.zen-mode .board-viewport {
-        max-height: 74vh;
-        min-height: 54vh;
+        max-height: 72vh;
+        min-height: 42vh;
       }
       body.zen-mode .hell-hub {
         display: none !important;
@@ -2213,18 +2213,6 @@
           </div>
         </div>
 
-        <!-- 优化模式实时特性状态条 -->
-        <div class="opt-strip" id="optStrip">
-          <div class="opt-badges">
-            <span class="status-chip good" id="ngStatusChip">✨ 等待首击（必开安全区 + 纯逻辑生成）</span>
-            <span class="status-chip" id="shieldStatusChip">🛡️ 护盾就绪 (1/1)</span>
-          </div>
-          <div class="opt-badges">
-            <span class="status-chip">左键数字：自动插旗 / 和弦展开</span>
-            <span class="status-chip">悬停数字：3×3 范围高亮</span>
-          </div>
-        </div>
-
         <!-- 六边形扫雷专属控制条 -->
         <div class="hex-hub" id="hexHub">
           <div class="opt-badges">
@@ -2262,31 +2250,7 @@
           </div>
         </div>
 
-        <!-- 触屏/点击锁定范围信息条（移动端也能清晰查看 3×3 / 6邻 / 十字 / 视线范围） -->
-        <div class="range-info-bar" id="rangeInfoBar">
-          <span id="rangeInfoText">已高亮 3×3 范围</span>
-          <button class="action-btn" id="btnClearRange">取消高亮</button>
-        </div>
-
-        <!-- 宽盘面横向拖动提示条（移动端/窄屏宽棋盘自动出现，附一键大号放大） -->
-        <div class="pan-hint-bar" id="panHintBar">
-          <span>↔ 单指可左右平移 · 双指捏合可缩放</span>
-          <div style="display:inline-flex;gap:5px;align-items:center;">
-            <button class="action-btn" id="btnQuickBigZoom" style="padding:3px 8px;font-size:11px;">🔍 大号</button>
-            <button class="action-btn" id="btnCenterBoard" style="padding:3px 8px;font-size:11px;">回左侧</button>
-          </div>
-        </div>
-
-        <!-- 逻辑教练 / 结果提示横幅 -->
-        <div class="coach-banner" id="coachBanner">
-          <span id="coachText">提示信息</span>
-          <div style="display:inline-flex;gap:6px;align-items:center;flex-shrink:0;">
-            <button class="action-btn primary" id="btnReplaySame" style="display:none;" title="使用本局完全相同的雷区布局重新挑战一次">🔁 重玩本局</button>
-            <button class="action-btn" id="btnDismissCoach">知道了</button>
-          </div>
-        </div>
-
-        <!-- 棋盘视口 -->
+        <!-- 棋盘视口（置顶稳定锚定，下方所有动态提示条弹出/收起均不会引起棋盘跳动！） -->
         <div class="board-viewport" id="boardViewport">
           <div class="board-with-guides no-guides" id="boardGuidesWrap">
             <div class="guide-corner" id="guideCorner">=k</div>
@@ -2296,6 +2260,42 @@
           </div>
           <div class="hex-board-wrap" id="hexBoardWrap">
             <svg class="hex-svg" id="hexBoardSvg" role="img" aria-label="六边形扫雷蜂窝棋盘"></svg>
+          </div>
+        </div>
+
+        <!-- 触屏/点击锁定范围信息条（位于棋盘下方，彻底消除点击数字时的页面跳动） -->
+        <div class="range-info-bar" id="rangeInfoBar">
+          <span id="rangeInfoText">已高亮 3×3 范围</span>
+          <button class="action-btn" id="btnClearRange">取消高亮</button>
+        </div>
+
+        <!-- 逻辑教练 / 结果提示横幅（位于棋盘下方，弹出/关闭零晃动） -->
+        <div class="coach-banner" id="coachBanner">
+          <span id="coachText">提示信息</span>
+          <div style="display:inline-flex;gap:6px;align-items:center;flex-shrink:0;">
+            <button class="action-btn primary" id="btnReplaySame" style="display:none;" title="使用本局完全相同的雷区布局重新挑战一次">🔁 重玩本局</button>
+            <button class="action-btn" id="btnDismissCoach">知道了</button>
+          </div>
+        </div>
+
+        <!-- 宽盘面横向拖动提示条（位于棋盘下方，附一键大号放大） -->
+        <div class="pan-hint-bar" id="panHintBar">
+          <span>↔ 单指可左右平移 · 双指捏合可缩放</span>
+          <div style="display:inline-flex;gap:5px;align-items:center;">
+            <button class="action-btn" id="btnQuickBigZoom" style="padding:3px 8px;font-size:11px;">🔍 大号</button>
+            <button class="action-btn" id="btnCenterBoard" style="padding:3px 8px;font-size:11px;">回左侧</button>
+          </div>
+        </div>
+
+        <!-- 优化模式实时特性状态条（移至棋盘下方，让棋盘紧贴顶栏且视觉更清爽） -->
+        <div class="opt-strip" id="optStrip">
+          <div class="opt-badges">
+            <span class="status-chip good" id="ngStatusChip">✨ 等待首击（必开安全区 + 纯逻辑生成）</span>
+            <span class="status-chip" id="shieldStatusChip">🛡️ 护盾就绪 (1/1)</span>
+          </div>
+          <div class="opt-badges">
+            <span class="status-chip">左键数字：自动插旗 / 和弦展开</span>
+            <span class="status-chip">悬停数字：3×3 范围高亮</span>
           </div>
         </div>
       </section>
@@ -2373,18 +2373,9 @@
           </div>
         </div>
 
-        <!-- 实时防心算悬停差值条 + 遗物展示 -->
-        <div class="dg-hover-bar">
-          <span id="dgHoverCalc">🧮 悬停任意数字格，自动计算「总危险值 − 已标/已露怪等级 = 剩余未知危险」</span>
-          <div class="dg-relic-strip" id="dgRelicStrip">
-            <span class="status-chip">图鉴：🟢Lv.1 👺Lv.2 💀Lv.3 👹Lv.4 🐉Lv.5</span>
-          </div>
-        </div>
-
-        <!-- 战报 / 道具引导横幅 -->
-        <div class="coach-banner" id="dgBanner">
-          <span id="dgBannerText">点击任意暗石格进入地牢！数字 = 周围 8 格活怪等级总和，可无伤秒杀 ≤ 自身等级的怪物。</span>
-          <button class="action-btn" id="btnDgCancelItem" style="display:none;">取消施放</button>
+        <!-- 地牢棋盘视口（置顶稳定锚定，下方战报/差值条变化零晃动） -->
+        <div class="board-viewport" id="dgBoardViewport">
+          <div class="board-grid" id="dgBoardGrid" role="grid" aria-label="地牢扫雷棋盘"></div>
         </div>
 
         <!-- 过关三选一强化面板 -->
@@ -2396,9 +2387,18 @@
           <div class="dg-reward-cards" id="dgRewardCards"></div>
         </div>
 
-        <!-- 地牢棋盘视口 -->
-        <div class="board-viewport" id="dgBoardViewport">
-          <div class="board-grid" id="dgBoardGrid" role="grid" aria-label="地牢扫雷棋盘"></div>
+        <!-- 战报 / 道具引导横幅 -->
+        <div class="coach-banner" id="dgBanner">
+          <span id="dgBannerText">点击任意暗石格进入地牢！数字 = 周围 8 格活怪等级总和，可无伤秒杀 ≤ 自身等级的怪物。</span>
+          <button class="action-btn" id="btnDgCancelItem" style="display:none;">取消施放</button>
+        </div>
+
+        <!-- 实时防心算悬停差值条 + 遗物展示 -->
+        <div class="dg-hover-bar">
+          <span id="dgHoverCalc">🧮 悬停任意数字格，自动计算「总危险值 − 已标/已露怪等级 = 剩余未知危险」</span>
+          <div class="dg-relic-strip" id="dgRelicStrip">
+            <span class="status-chip">图鉴：🟢Lv.1 👺Lv.2 💀Lv.3 👹Lv.4 🐉Lv.5</span>
+          </div>
         </div>
       </section>
 
